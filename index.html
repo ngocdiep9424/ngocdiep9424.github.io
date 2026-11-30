@@ -155,6 +155,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ptag { border: 1px solid var(--line); background: var(--solid); color: var(--ink); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .ptag[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 .ptag .x { font-size: 15px; line-height: 1; opacity: .7; padding: 0 2px; }
+.ptag .sw { flex: none; width: 10px; height: 10px; min-width: 0; padding: 0; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+.pcolors { margin-top: 6px; font-size: 13px; }
+.pcolors summary { cursor: pointer; color: var(--accent); }
+.pcol-list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+.pcol-list label { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13.5px; }
+#placeColors input[type=color] { -webkit-appearance: none; appearance: none; flex: none; width: 30px; height: 30px; min-width: 0; padding: 0; border: 2px solid var(--line); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+#placeColors input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+#placeColors input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+#placeColors input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
+#placeColors label { white-space: nowrap; }
+.chip.pc { font-weight: 600; }
 .padd { display: flex; gap: 6px; margin-top: 6px; max-width: 360px; }
 .padd input { flex: 1; min-width: 0; padding: 5px 9px; font-size: 13.5px; }
 .chip.warn { background: var(--danger-soft); color: var(--danger); }
@@ -545,6 +556,7 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
             <input type="hidden" id="cPlace" value="center">
             <span class="ptags" id="cPlaceTags" role="group" aria-label="Chọn nơi dạy"></span>
             <span class="padd"><input id="cPlaceNew" maxlength="40" placeholder="+ Thêm nơi dạy mới" aria-label="Thêm nơi dạy mới"><button class="btn quiet sm" type="button" id="cPlaceAdd">Thêm</button></span>
+            <details class="pcolors"><summary>Đổi màu nhãn</summary><div class="pcol-list" id="placeColors"></div></details>
           </div>
           <div class="two">
             <label for="cLevel">Trình độ
@@ -1139,8 +1151,7 @@ function renderPlan(items, now) {
       var cls = items.filter(function (x) { return !x.cancelled && ymd(x.start) === k && slotOfHour(x.start.getHours()) === s; });
       var ts = state.tasks.filter(function (t) { return !t.done && t.due === k && taskSlot(t) === s; });
       var rows = cls.map(function (x) {
-        var dot = x.src === "kyna" ? "kyna" : x.place === "center" ? "center" : isOtherPlace(x.place) ? "other" : "own";
-        return '<div><span class="dot ' + dot + '"></span>' + hm(x.start) + " " + esc(x.student || x.title) + (x.example ? " (ví dụ)" : "") + "</div>";
+        return '<div><span class="dot" style="background:' + placeColor(x.src === "kyna" ? "kyna" : placeKey(x.place)) + '"></span>' + hm(x.start) + " " + esc(x.student || x.title) + (x.example ? " (ví dụ)" : "") + "</div>";
       }).concat(ts.map(function (t) { return '<div><span class="dot task"' + (COLORS[t.color] ? ' style="background:' + COLORS[t.color][1] + ';border-color:' + COLORS[t.color][1] + '"' : "") + '></span>' + (t.time ? esc(t.time) + " " : "") + esc(t.title) + ' <span class="pmini"><button class="link" type="button" data-act="editTask" data-id="' + esc(t.id) + '">Sửa</button>' + delBtn("tasks", t.id) + "</span></div>"; })).join("");
       html += '<div class="slot"><b>' + SLOTS[s] + '</b><div class="items">' + (rows || '<span class="free">Trống</span>') + '</div><button class="addbtn" type="button" data-act="slotAdd" data-offset="' + i + '" data-slot="' + s + '" aria-label="Thêm việc ' + SLOTS[s].toLowerCase() + " " + dayLabel(d) + '">+</button></div>';
     });
@@ -1181,7 +1192,7 @@ function whoText(i) {
 function whoLine(i) { var t = whoText(i); return t ? '<div class="who">' + esc(t) + (i.booking ? ' <span>Booking ' + esc(i.booking) + "</span>" : "") + "</div>" : ""; }
 
 function itemRow(i, now) {
-  var chip = i.src === "kyna" ? '<span class="chip kyna">Kyna</span>' : i.place === "center" ? '<span class="chip hint">GO</span>' : isOtherPlace(i.place) ? '<span class="chip other">' + esc(i.place) + "</span>" : '<span class="chip own">YEYE</span>';
+  var chip = i.src === "kyna" ? placeChip("kyna") : placeChip(placeKey(i.place));
   var extra = "";
   if (i.session > 0) {
     var ms = milestone(i.session, i.total, i.plan), lesson = planLabel(i.plan, i.session);
@@ -1258,7 +1269,7 @@ function groupByDay(list, now) {
 }
 
 function render() {
-  if ($("cPlaceTags") && document.activeElement !== $("cPlaceNew")) renderPlaceTags();
+  if ($("cPlaceTags") && document.activeElement !== $("cPlaceNew")) { renderPlaceTags(); renderPlaceColors(); }
   if (state.tab === "report") renderReport();
   var now = new Date(), today = startOfDay(now), todayStr = ymd(today);
   var items = buildItems(state.lessons, state.classes, today);
@@ -1385,7 +1396,7 @@ function render() {
   var opts = '<option value="">Không chọn</option>' + people.filter(function (h) { return h.source !== "kyna"; }).map(function (h) { return '<option value="' + esc(h.id) + '">' + esc(h.name) + "</option>"; }).join("");
   if ($("cStudent").innerHTML !== opts) { var keep = $("cStudent").value; $("cStudent").innerHTML = opts; $("cStudent").value = keep; }
   fill("studentList", people.filter(function (h) { return h.source !== "kyna"; }).filter(function (h) { return !q || (String(h.name) + " " + (h.code || "")).toLowerCase().indexOf(q) >= 0; }).map(function (h) {
-    var meta = '<span class="chip ' + (h.source === "kyna" ? "kyna" : h.source === "trungtam" ? "hint" : "own") + '">' + esc(SOURCES[h.source] || "Học viên riêng") + "</span>";
+    var meta = placeChip(h.source === "kyna" ? "kyna" : h.source === "trungtam" ? "center" : "own");
     if (h.level) meta += "<span>" + esc(h.level) + "</span>";
     (h.classIds || []).forEach(function (cid) { var cc = state.classes.filter(function (x) { return x.id === cid; })[0]; if (cc) meta += '<span class="chip">' + esc(cc.name) + "</span>"; });
     if (h.code) meta += "<span>" + esc(h.code) + "</span>";
@@ -2560,7 +2571,17 @@ function startApp() {
 function placeKey(p) { return p || "own"; }
 function isOtherPlace(p) { return !!p && p !== "center" && p !== "own"; }
 function placeLabel(p) { return p === "center" ? "GO" : isOtherPlace(p) ? p : "YEYE"; }
-function savedPlaces() { var x = (state.settings || []).filter(function (r) { return r.id === "places"; })[0]; return x && Array.isArray(x.list) ? x.list : []; }
+function placesDoc() { var x = (state.settings || []).filter(function (r) { return r.id === "places"; })[0] || {}; return { list: Array.isArray(x.list) ? x.list.slice() : [], colors: Object.assign({}, x.colors || {}) }; }
+function savedPlaces() { return placesDoc().list; }
+/* Màu nhãn mặc định: GO cam, Kyna xanh lá, YEYE xanh dương, nơi khác vàng chanh; chị đổi được. */
+var PLACE_COLOR = { center: "#f08a24", kyna: "#2e9e4f", own: "#2f74d0" }, OTHER_COLOR = "#d4dc1e";
+function placeColor(k) { var c = placesDoc().colors[k]; return /^#[0-9a-f]{6}$/i.test(c || "") ? c : PLACE_COLOR[k] || OTHER_COLOR; }
+function inkOn(hex) { var n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? "#2b2b2b" : "#ffffff"; }
+function placeChip(k) { var c = placeColor(k); return '<span class="chip pc" style="background:' + c + ";color:" + inkOn(c) + '">' + esc(k === "kyna" ? "Kyna" : placeLabel(k)) + "</span>"; }
+function renderPlaceColors() {
+  var box = $("placeColors"); if (!box || box.contains(document.activeElement)) return;
+  box.innerHTML = allPlaces().concat(["kyna"]).map(function (k) { return '<label><input type="color" data-pcol="' + esc(k) + '" value="' + placeColor(k) + '">' + esc(k === "kyna" ? "Kyna" : placeLabel(k)) + "</label>"; }).join("") + '<button class="link" type="button" id="pcolReset">Về màu mặc định</button>';
+}
 function allPlaces() {
   var out = ["center", "own"];
   savedPlaces().concat(state.classes.map(function (c) { return c.place; })).forEach(function (p) { if (isOtherPlace(p) && out.indexOf(p) < 0) out.push(p); });
@@ -2571,15 +2592,18 @@ function renderPlaceTags() {
   var used = state.classes.map(function (c) { return c.place; });
   $("cPlaceTags").innerHTML = allPlaces().concat(isOtherPlace(cur) && allPlaces().indexOf(cur) < 0 ? [cur] : []).map(function (k) {
     var canDel = isOtherPlace(k) && used.indexOf(k) < 0;
-    return '<button type="button" class="ptag" data-ptag="' + esc(k) + '" aria-pressed="' + (k === cur) + '">' + esc(placeLabel(k)) + (canDel ? '<span class="x" data-pdel="' + esc(k) + '" title="Xóa thẻ này" aria-label="Xóa thẻ ' + esc(k) + '">×</span>' : "") + "</button>";
+    return '<button type="button" class="ptag" data-ptag="' + esc(k) + '" aria-pressed="' + (k === cur) + '"><span class="sw" style="background:' + placeColor(k) + '"></span>' + esc(placeLabel(k)) + (canDel ? '<span class="x" data-pdel="' + esc(k) + '" title="Xóa thẻ này" aria-label="Xóa thẻ ' + esc(k) + '">×</span>' : "") + "</button>";
   }).join("");
 }
 function setPlace(p) { $("cPlace").value = p || "center"; renderPlaceTags(); }
-function savePlaces(list) {
+function savePlacesDoc(d) {
   var i = (state.settings || []).findIndex(function (x) { return x.id === "places"; });
-  if (i >= 0) state.settings[i] = { id: "places", list: list }; else state.settings.push({ id: "places", list: list });
-  if (db) db.doc("settings/places").set({ list: list }).catch(function () {});
+  if (i >= 0) state.settings[i] = Object.assign({ id: "places" }, d); else state.settings.push(Object.assign({ id: "places" }, d));
+  if (db) db.doc("settings/places").set(d).catch(function () {});
 }
+function savePlaces(list) { var d = placesDoc(); d.list = list; savePlacesDoc(d); }
+$("placeColors").addEventListener("input", function (e) { var k = e.target.dataset.pcol; if (!k) return; var d = placesDoc(); d.colors[k] = e.target.value; savePlacesDoc(d); renderPlaceTags(); clearTimeout(window.pcolT); window.pcolT = setTimeout(render, 250); });
+$("placeColors").addEventListener("click", function (e) { if (e.target.id !== "pcolReset") return; var d = placesDoc(); d.colors = {}; savePlacesDoc(d); renderPlaceColors(); renderPlaceTags(); render(); });
 function addPlace() {
   var v = $("cPlaceNew").value.trim().replace(/\s+/g, " ");
   if (!v) { $("cPlaceNew").focus(); return; }
@@ -2780,8 +2804,8 @@ function renderReport() {
   var D = reportData(), P = D.P, p = D.p;
   $("repRange").textContent = "Kỳ báo cáo: " + P.label + ".";
   var cls = repClasses(), now = new Date();
-  var pick = cls.map(function (c) { var x = repClassStats(c, P.from, P.to), on = repIsSel(p, c.id, c); return { id: c.id, name: c.name + (c.level ? " · " + c.level : ""), place: placeLabel(c.place), size: x.size, n: x.held.length + x.upcoming.length, on: on }; });
-  var kyN = repKynaStats(P.from, P.to); if (kyN.held + kyN.upcoming + kyN.cancelled) pick.push({ id: "__kyna", name: "Kyna 1 kèm 1", place: "Kyna", size: kyN.size, n: kyN.held + kyN.upcoming, on: repIsSel(p, "__kyna"), noTarget: true });
+  var pick = cls.map(function (c) { var x = repClassStats(c, P.from, P.to), on = repIsSel(p, c.id, c); return { id: c.id, name: c.name + (c.level ? " · " + c.level : ""), place: placeChip(placeKey(c.place)), size: x.size, n: x.held.length + x.upcoming.length, on: on }; });
+  var kyN = repKynaStats(P.from, P.to); if (kyN.held + kyN.upcoming + kyN.cancelled) pick.push({ id: "__kyna", name: "Kyna 1 kèm 1", place: placeChip("kyna"), size: kyN.size, n: kyN.held + kyN.upcoming, on: repIsSel(p, "__kyna"), noTarget: true });
   var selHtml = allPlaces().filter(function (k) { return repClasses().some(function (c) { return placeKey(c.place) === k; }); }).map(function (k) { return '<button class="btn quiet sm" type="button" data-repsel="' + esc(k) + '">Chỉ lớp ' + esc(placeLabel(k)) + "</button>"; }).join("");
   if ($("repSelPlaces").innerHTML !== selHtml) $("repSelPlaces").innerHTML = selHtml;
   var focus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.rptg;
