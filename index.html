@@ -356,6 +356,8 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
 .att-box { margin: 8px 0 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--solid); }
 .att-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .att-row:first-child { border-top: 0; }
+.add-hv { margin-top: 8px; font-size: 14px; }
+.add-hv summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .seg.att button[aria-pressed="true"] { background: var(--c); color: #fff; }
 .btn.sm { padding: 5px 12px; font-size: 13px; }
 .rv-people .fbtn.off { color: var(--danger); border-color: var(--danger); }
@@ -597,6 +599,15 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
       <div class="att-box">
         <div class="head-row"><h3 style="margin:0">Điểm danh</h3><div class="actions"><span class="status" id="attSum" style="margin:0"></span><button class="btn quiet sm" type="button" id="attAll">Cả lớp có mặt</button></div></div>
         <div id="attList"></div>
+        <details class="add-hv" id="addHvBox"><summary>+ Thêm học viên vào lớp này</summary>
+          <div class="two" style="margin-top:6px;align-items:end">
+            <label for="addHvName">Học viên mới (gõ họ tên)<input id="addHvName" maxlength="80" placeholder="VD: Nguyễn Văn An"></label>
+            <div><button class="btn sm" type="button" id="addHvNew">Thêm mới</button></div>
+            <label for="addHvPick">Hoặc chọn học viên đã có<select id="addHvPick"></select></label>
+            <div><button class="btn quiet sm" type="button" id="addHvOld">Thêm vào lớp</button></div>
+          </div>
+          <p class="hint" style="font-size:12px;color:var(--muted);margin:4px 0 0">Muốn bớt học viên khỏi lớp: vào danh sách học viên, bấm "Sửa" rồi bỏ tích lớp đó.</p>
+        </details>
       </div>
       <div class="filters rv-people" id="rStudents"></div>
       <div id="reviewList"></div>
@@ -609,7 +620,7 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
     </div>
     </div>
     <div class="col">
-    <div class="page"><h2 class="ic ic-bamboo">Tiến độ các lớp</h2><div id="courseList"></div></div>
+    <div class="page"><div class="head-row"><h2 class="ic ic-bamboo" style="margin:0">Tiến độ các lớp</h2><button class="btn quiet sm" type="button" data-newclass="1">+ Thêm lớp</button></div><div id="courseList"></div></div>
     <div class="page grow">
       <details id="studentBox">
         <summary id="studentSummary">Thêm học viên</summary>
@@ -619,6 +630,7 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
             <label for="sSource">Nguồn<select id="sSource"><option value="rieng">YEYE</option><option value="trungtam">GO</option></select></label>
             <label for="sLevel">Trình độ<input id="sLevel" maxlength="40" placeholder="Ví dụ: HSK 2"></label>
           </div>
+          <fieldset class="days" id="sClassesBox"><legend>Lớp đang học</legend><div class="filters" id="sClasses"></div></fieldset>
           <label for="sNote">Ghi chú<textarea id="sNote" maxlength="1000" placeholder="Điểm mạnh, điểm cần lưu ý, phụ huynh..."></textarea></label>
           <div class="actions"><button class="btn" type="submit" id="sSave">Thêm học viên</button><button class="btn quiet" type="button" id="sCancel" hidden>Hủy sửa</button></div>
         </form>
@@ -641,6 +653,7 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
       <p class="status" id="repRange" style="margin:6px 0 0"></p>
       <div class="head-row" style="margin-top:12px"><h3 style="margin:0">Chọn lớp đưa vào báo cáo</h3><div class="actions"><button class="btn quiet sm" type="button" data-repsel="all">Tất cả</button><button class="btn quiet sm" type="button" data-repsel="center">Chỉ lớp GO</button><button class="btn quiet sm" type="button" data-repsel="own">Chỉ lớp YEYE</button><button class="btn quiet sm" type="button" data-repsel="none">Bỏ chọn</button></div></div>
       <div class="rs-wrap"><table class="rs rep-pick"><thead><tr><th></th><th>Lớp</th><th>Nơi dạy</th><th>Sĩ số</th><th>Sĩ số mục tiêu</th><th>Buổi trong kỳ</th></tr></thead><tbody id="repPick"></tbody></table></div>
+      <div class="actions" style="margin-top:6px"><button class="btn quiet sm" type="button" data-newclass="1">+ Thêm lớp</button><button class="btn quiet sm" type="button" data-newhv="1">+ Thêm học viên</button></div>
       <p class="hint" style="font-size:12px;color:var(--muted)">"Sĩ số mục tiêu" dùng để tính cột "Sĩ số cần bổ sung". Bỏ trống thì cột đó để trống.</p>
       <details style="margin-top:8px"><summary>Thông tin đầu báo cáo</summary>
         <div class="two" style="margin-top:6px">
@@ -1364,6 +1377,7 @@ function render() {
   fill("studentList", people.filter(function (h) { return h.source !== "kyna"; }).filter(function (h) { return !q || (String(h.name) + " " + (h.code || "")).toLowerCase().indexOf(q) >= 0; }).map(function (h) {
     var meta = '<span class="chip ' + (h.source === "kyna" ? "kyna" : h.source === "trungtam" ? "hint" : "own") + '">' + esc(SOURCES[h.source] || "Học viên riêng") + "</span>";
     if (h.level) meta += "<span>" + esc(h.level) + "</span>";
+    (h.classIds || []).forEach(function (cid) { var cc = state.classes.filter(function (x) { return x.id === cid; })[0]; if (cc) meta += '<span class="chip">' + esc(cc.name) + "</span>"; });
     if (h.code) meta += "<span>" + esc(h.code) + "</span>";
     if (h.done) meta += "<span>Đã dạy " + h.done + " buổi</span>";
     var absN = state.reviews.filter(function (r) { return r.studentId === h.id && (r.dd === "phep" || r.dd === "khong"); }).length;
@@ -2065,8 +2079,8 @@ function resultTsv(c, date) {
 }
 function fillReviewClasses() {
   var sel = $("rClass"), keep = sel.value;
-  var list = state.classes.filter(function (c) { return studentsOf(c.id).length; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "vi", { numeric: true }); });
-  var html = list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>"; }).join("");
+  var list = state.classes.filter(function (c) { return !c.example; }).sort(function (a, b) { var x = studentsOf(a.id).length ? 0 : 1, y = studentsOf(b.id).length ? 0 : 1; return x - y || String(a.name).localeCompare(String(b.name), "vi", { numeric: true }); });
+  var html = list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + (studentsOf(c.id).length ? "" : " (chưa có học viên)") + "</option>"; }).join("");
   if (sel.innerHTML !== html) sel.innerHTML = html;
   if (!$("rDate").value) $("rDate").value = ymd(new Date());
   if (keep) { sel.value = keep; return; }
@@ -2134,7 +2148,8 @@ function renderReview() {
   $("rShowPlan").hidden = !(lpKey(c) && n > 0); $("rShowPlan").dataset.n = n;
   $("rLesson").textContent = (n > 0 ? "Buổi " + n + (c.total ? "/" + c.total : "") : "") + (lesson ? " · " + lesson : "");
   var people = studentsOf(cid);
-  if (!people.length) { $("rStudents").innerHTML = ""; $("reviewList").innerHTML = '<p class="empty">Lớp này chưa có học viên.</p>'; return; }
+  fillAddHv(cid, people);
+  if (!people.length) { $("attList").innerHTML = ""; $("attSum").textContent = ""; $("rStudents").innerHTML = ""; $("reviewList").innerHTML = '<p class="empty">Lớp này chưa có học viên. Bấm "+ Thêm học viên vào lớp này" ở trên.</p>'; $("addHvBox").open = true; return; }
   var cnt = { co: 0, muon: 0, phep: 0, khong: 0 }, none = 0;
   $("attList").innerHTML = people.map(function (h) {
     var v = reviewOf(h.id, date).dd || "";
@@ -2470,8 +2485,13 @@ function editClass(id) {
   $("cSave").textContent = "Lưu thay đổi"; $("cCancel").hidden = false; $("classSummary").textContent = "Sửa lớp";
   showTab("cal"); $("classBox").open = true; $("classBox").scrollIntoView({ block: "center" });
 }
+function fillStudentClasses(ids) {
+  ids = ids || [];
+  var cls = state.classes.filter(function (c) { return !c.example; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "vi", { numeric: true }); });
+  $("sClasses").innerHTML = cls.length ? cls.map(function (c) { return '<label class="check"><input type="checkbox" name="sCls" value="' + esc(c.id) + '"' + (ids.indexOf(c.id) >= 0 ? " checked" : "") + ">" + esc(c.name) + "</label>"; }).join("") : '<span class="hint">Chưa có lớp. Thêm lớp ở mục Lịch.</span>';
+}
 function resetStudentForm() {
-  state.editStudent = null; $("studentForm").reset();
+  state.editStudent = null; $("studentForm").reset(); fillStudentClasses([]);
   $("sSave").textContent = "Thêm học viên"; $("sCancel").hidden = true; $("sSource").disabled = false; $("studentSummary").textContent = "Thêm học viên";
 }
 $("sCancel").addEventListener("click", resetStudentForm);
@@ -2480,6 +2500,7 @@ function editStudent(id) {
   if (!h) return;
   state.editStudent = id;
   $("sName").value = h.name || ""; $("sLevel").value = h.level || ""; $("sNote").value = h.note || "";
+  var raw = state.students.filter(function (x) { return x.id === id; })[0]; fillStudentClasses(raw ? raw.classIds : []);
   if (h.source === "kyna") { $("sSource").disabled = true; } else { $("sSource").value = h.source; }
   $("sSave").textContent = "Lưu thay đổi"; $("sCancel").hidden = false; $("studentSummary").textContent = "Sửa hồ sơ";
   $("studentBox").open = true; $("studentBox").scrollIntoView({ block: "center" });
@@ -2489,7 +2510,7 @@ $("studentForm").addEventListener("submit", async function (e) {
   if (!db) { saveFail(); return; }
   var id = state.editStudent, cur = id ? state.students.filter(function (x) { return x.id === id; })[0] : null;
   var isKyna = id && !!state.lessons.filter(function (l) { return l.code === id; })[0];
-  var body = { name: $("sName").value.trim(), level: $("sLevel").value.trim(), note: $("sNote").value.trim(), source: isKyna ? "kyna" : $("sSource").value };
+  var body = { name: $("sName").value.trim(), level: $("sLevel").value.trim(), note: $("sNote").value.trim(), source: isKyna ? "kyna" : $("sSource").value, classIds: Array.prototype.map.call(document.querySelectorAll('#sClasses input[name="sCls"]:checked'), function (x) { return x.value; }) };
   try {
     if (id && cur) await db.doc("students/" + id).update(body);
     else if (id) await db.doc("students/" + id).set(body);
@@ -2525,6 +2546,35 @@ function startApp() {
   });
 }
 
+/* Thêm học viên vào lớp ngay ở phần điểm danh; nút tắt thêm lớp, thêm học viên. */
+function fillAddHv(cid, people) {
+  var inIds = people.map(function (h) { return h.id; });
+  var others = state.students.filter(function (h) { return h.source !== "kyna" && inIds.indexOf(h.id) < 0; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "vi"); });
+  var html = '<option value="">' + (others.length ? "Chọn học viên" : "Không còn học viên nào khác") + "</option>" + others.map(function (h) { return '<option value="' + esc(h.id) + '">' + esc(titleName(h.name)) + (h.level ? " · " + esc(h.level) : "") + "</option>"; }).join("");
+  if ($("addHvPick").innerHTML !== html) $("addHvPick").innerHTML = html;
+}
+async function addHvToClass(sid) {
+  var cid = $("rClass").value, h = state.students.filter(function (x) { return x.id === sid; })[0];
+  if (!cid || !h) return;
+  var ids = (h.classIds || []).slice(); if (ids.indexOf(cid) < 0) ids.push(cid);
+  h.classIds = ids; state.reviewEdited = false; renderReview();
+  try { await db.doc("students/" + sid).update({ classIds: ids }); $("rStatus").textContent = "Đã thêm " + titleName(h.name) + " vào lớp."; } catch (x) { saveFail(); }
+}
+$("addHvOld").addEventListener("click", function () { var v = $("addHvPick").value; if (v) addHvToClass(v); });
+async function addHvNew() {
+  var name = $("addHvName").value.trim(), cid = $("rClass").value;
+  if (!name || !cid || !db) { $("addHvName").focus(); return; }
+  var c = state.classes.filter(function (x) { return x.id === cid; })[0];
+  var body = { name: name, level: c && c.level || "", note: "", source: c && c.place === "center" ? "trungtam" : "rieng", classIds: [cid] };
+  try { await db.collection("students").add(body); $("addHvName").value = ""; $("addHvName").focus(); $("rStatus").textContent = "Đã thêm " + titleName(name) + " vào lớp."; } catch (x) { saveFail(); }
+}
+$("addHvNew").addEventListener("click", addHvNew);
+$("addHvName").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addHvNew(); } });
+document.addEventListener("click", function (e) {
+  if (e.target.closest("[data-newclass]")) { showTab("cal"); $("classBox").open = true; $("classBox").scrollIntoView({ block: "center" }); setTimeout(function () { $("cName").focus(); }, 200); }
+  if (e.target.closest("[data-newhv]")) { showTab("students"); resetStudentForm(); $("studentBox").open = true; $("studentBox").scrollIntoView({ block: "center" }); setTimeout(function () { $("sName").focus(); }, 200); }
+});
+$("studentBox").addEventListener("toggle", function () { if ($("studentBox").open && !state.editStudent) fillStudentClasses(Array.prototype.map.call(document.querySelectorAll('#sClasses input:checked'), function (x) { return x.value; })); });
 /* ===== Báo cáo tuần, tháng (theo mẫu báo cáo phòng đào tạo) ===== */
 var REP_DEF5 = "- Lịch dạy: thực hiện đúng, đủ hằng tuần\n- Công tác chuẩn bị lớp học, tài liệu giảng dạy: đều đặn hằng ngày\n- Soạn bài giảng: đầy đủ hằng ngày";
 var MON_EN = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
