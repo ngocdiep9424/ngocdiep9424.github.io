@@ -150,6 +150,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .chip { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 5px; padding: 0 6px; line-height: 20px; white-space: nowrap; }
 .chip.kyna { background: var(--kyna-soft); color: var(--kyna); }
 .chip.own { background: var(--own-soft); color: var(--own); }
+.chip.other { background: #efe6f6; color: #6b3f8f; }
+.ptags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.ptag { border: 1px solid var(--line); background: var(--solid); color: var(--ink); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.ptag[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.ptag .x { font-size: 15px; line-height: 1; opacity: .7; padding: 0 2px; }
+.padd { display: flex; gap: 6px; margin-top: 6px; max-width: 360px; }
+.padd input { flex: 1; min-width: 0; padding: 5px 9px; font-size: 13.5px; }
 .chip.warn { background: var(--danger-soft); color: var(--danger); }
 .chip.hint { background: var(--accent-soft); color: var(--accent); }
 .chip.ex { background: transparent; color: var(--muted); border: 1px dashed var(--muted); line-height: 18px; }
@@ -163,7 +170,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 form.add { display: grid; gap: 8px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
-label { display: grid; gap: 2px; font-size: 13px; color: var(--muted); min-width: 0; }
+label, .fld { display: grid; gap: 2px; font-size: 13px; color: var(--muted); min-width: 0; }
 label.check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }
 label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 input:not([type="checkbox"]):not([type="file"]), select, textarea { width: 100%; background: var(--solid); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; color: var(--ink); font-size: 15px; }
@@ -184,7 +191,7 @@ details[open] > summary { margin-bottom: 8px; }
 .slot .free { color: var(--muted); font-size: 13px; }
 .slot .addbtn { background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--accent); width: 30px; height: 28px; cursor: pointer; font-size: 16px; line-height: 1; }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-.dot.kyna { background: var(--kyna); } .dot.own { background: var(--own); } .dot.center { background: var(--accent); } .dot.task { background: transparent; border: 1.5px solid var(--muted); }
+.dot.kyna { background: var(--kyna); } .dot.own { background: var(--own); } .dot.center { background: var(--accent); } .dot.other { background: #8e5cb5; } .dot.task { background: transparent; border: 1.5px solid var(--muted); }
 .sug { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .days { border: 0; padding: 0; margin: 0; min-width: 0; }
 .days legend { font-size: 13px; color: var(--muted); padding: 0 0 4px; }
@@ -534,10 +541,12 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
         <summary id="classSummary">Thêm lớp cố định hằng tuần</summary>
         <form class="add" id="classForm">
           <label for="cName">Tên lớp<input id="cName" required maxlength="80" placeholder="Ví dụ: Lớp YCT 2 tối thứ Tư"></label>
+          <div class="fld" role="group" aria-labelledby="cPlaceL"><span id="cPlaceL">Nơi dạy</span>
+            <input type="hidden" id="cPlace" value="center">
+            <span class="ptags" id="cPlaceTags" role="group" aria-label="Chọn nơi dạy"></span>
+            <span class="padd"><input id="cPlaceNew" maxlength="40" placeholder="+ Thêm nơi dạy mới" aria-label="Thêm nơi dạy mới"><button class="btn quiet sm" type="button" id="cPlaceAdd">Thêm</button></span>
+          </div>
           <div class="two">
-            <label for="cPlace">Nơi dạy
-              <select id="cPlace"><option value="center">GO</option><option value="own">YEYE</option></select>
-            </label>
             <label for="cLevel">Trình độ
               <select id="cLevel"><option>YCT 1</option><option>YCT 2</option><option>YCT 3</option><option>YCT 4</option><option>YCT 5</option><option>YCT 6</option><option>HSK 1</option><option>HSK 2</option><option>HSK 3</option><option>HSK 4</option><option>HSK 5</option><option>HSK 6</option><option value="">Khác</option></select>
             </label>
@@ -651,7 +660,7 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
         <label for="repWeek" id="repWeekL" hidden>Chọn một ngày trong tuần<input id="repWeek" type="date"></label>
       </div>
       <p class="status" id="repRange" style="margin:6px 0 0"></p>
-      <div class="head-row" style="margin-top:12px"><h3 style="margin:0">Chọn lớp đưa vào báo cáo</h3><div class="actions"><button class="btn quiet sm" type="button" data-repsel="all">Tất cả</button><button class="btn quiet sm" type="button" data-repsel="center">Chỉ lớp GO</button><button class="btn quiet sm" type="button" data-repsel="own">Chỉ lớp YEYE</button><button class="btn quiet sm" type="button" data-repsel="none">Bỏ chọn</button></div></div>
+      <div class="head-row" style="margin-top:12px"><h3 style="margin:0">Chọn lớp đưa vào báo cáo</h3><div class="actions"><button class="btn quiet sm" type="button" data-repsel="all">Tất cả</button><span id="repSelPlaces" style="display:contents"></span><button class="btn quiet sm" type="button" data-repsel="none">Bỏ chọn</button></div></div>
       <div class="rs-wrap"><table class="rs rep-pick"><thead><tr><th></th><th>Lớp</th><th>Nơi dạy</th><th>Sĩ số</th><th>Sĩ số mục tiêu</th><th>Buổi trong kỳ</th></tr></thead><tbody id="repPick"></tbody></table></div>
       <div class="actions" style="margin-top:6px"><button class="btn quiet sm" type="button" data-newclass="1">+ Thêm lớp</button><button class="btn quiet sm" type="button" data-newhv="1">+ Thêm học viên</button></div>
       <p class="hint" style="font-size:12px;color:var(--muted)">"Sĩ số mục tiêu" dùng để tính cột "Sĩ số cần bổ sung". Bỏ trống thì cột đó để trống.</p>
@@ -1130,7 +1139,7 @@ function renderPlan(items, now) {
       var cls = items.filter(function (x) { return !x.cancelled && ymd(x.start) === k && slotOfHour(x.start.getHours()) === s; });
       var ts = state.tasks.filter(function (t) { return !t.done && t.due === k && taskSlot(t) === s; });
       var rows = cls.map(function (x) {
-        var dot = x.src === "kyna" ? "kyna" : x.place === "center" ? "center" : "own";
+        var dot = x.src === "kyna" ? "kyna" : x.place === "center" ? "center" : isOtherPlace(x.place) ? "other" : "own";
         return '<div><span class="dot ' + dot + '"></span>' + hm(x.start) + " " + esc(x.student || x.title) + (x.example ? " (ví dụ)" : "") + "</div>";
       }).concat(ts.map(function (t) { return '<div><span class="dot task"' + (COLORS[t.color] ? ' style="background:' + COLORS[t.color][1] + ';border-color:' + COLORS[t.color][1] + '"' : "") + '></span>' + (t.time ? esc(t.time) + " " : "") + esc(t.title) + ' <span class="pmini"><button class="link" type="button" data-act="editTask" data-id="' + esc(t.id) + '">Sửa</button>' + delBtn("tasks", t.id) + "</span></div>"; })).join("");
       html += '<div class="slot"><b>' + SLOTS[s] + '</b><div class="items">' + (rows || '<span class="free">Trống</span>') + '</div><button class="addbtn" type="button" data-act="slotAdd" data-offset="' + i + '" data-slot="' + s + '" aria-label="Thêm việc ' + SLOTS[s].toLowerCase() + " " + dayLabel(d) + '">+</button></div>';
@@ -1172,7 +1181,7 @@ function whoText(i) {
 function whoLine(i) { var t = whoText(i); return t ? '<div class="who">' + esc(t) + (i.booking ? ' <span>Booking ' + esc(i.booking) + "</span>" : "") + "</div>" : ""; }
 
 function itemRow(i, now) {
-  var chip = i.src === "kyna" ? '<span class="chip kyna">Kyna</span>' : i.place === "center" ? '<span class="chip hint">GO</span>' : '<span class="chip own">YEYE</span>';
+  var chip = i.src === "kyna" ? '<span class="chip kyna">Kyna</span>' : i.place === "center" ? '<span class="chip hint">GO</span>' : isOtherPlace(i.place) ? '<span class="chip other">' + esc(i.place) + "</span>" : '<span class="chip own">YEYE</span>';
   var extra = "";
   if (i.session > 0) {
     var ms = milestone(i.session, i.total, i.plan), lesson = planLabel(i.plan, i.session);
@@ -1249,6 +1258,7 @@ function groupByDay(list, now) {
 }
 
 function render() {
+  if ($("cPlaceTags") && document.activeElement !== $("cPlaceNew")) renderPlaceTags();
   if (state.tab === "report") renderReport();
   var now = new Date(), today = startOfDay(now), todayStr = ymd(today);
   var items = buildItems(state.lessons, state.classes, today);
@@ -2458,7 +2468,7 @@ document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$
 window.addEventListener("resize", function () { if (!$("shotView").hidden) fitShot(); });
 
 function resetClassForm() {
-  state.editClass = null; $("classForm").reset();
+  state.editClass = null; $("classForm").reset(); setPlace("center");
   $("cSave").textContent = "Thêm lớp"; $("cCancel").hidden = true; $("classSummary").textContent = "Thêm lớp cố định hằng tuần";
 }
 $("cCancel").addEventListener("click", resetClassForm);
@@ -2467,7 +2477,7 @@ function editClass(id) {
   if (!c) return;
   state.editClass = id;
   var today = ymd(startOfDay(new Date())), n = nextOccurrence(c, today);
-  $("cName").value = c.name || ""; $("cPlace").value = c.place || "own"; $("cLevel").value = c.level || ""; $("cStart").value = c.start; $("cEnd").value = c.end; $("cLink").value = c.link || ""; $("cStudent").value = c.studentId || "";
+  $("cName").value = c.name || ""; setPlace(c.place || "own"); $("cLevel").value = c.level || ""; $("cStart").value = c.start; $("cEnd").value = c.end; $("cLink").value = c.link || ""; $("cStudent").value = c.studentId || "";
   $("cBase").value = n && n.session ? n.session : ""; $("cTotal").value = c.total || 24;
   $("cTimes").value = timesText(c.times);
   $("cLpTab").value = c.lpTab || "";
@@ -2546,6 +2556,44 @@ function startApp() {
   });
 }
 
+/* Nơi dạy: GO, YEYE và các nơi chị tự thêm (lưu dạng thẻ). */
+function placeKey(p) { return p || "own"; }
+function isOtherPlace(p) { return !!p && p !== "center" && p !== "own"; }
+function placeLabel(p) { return p === "center" ? "GO" : isOtherPlace(p) ? p : "YEYE"; }
+function savedPlaces() { var x = (state.settings || []).filter(function (r) { return r.id === "places"; })[0]; return x && Array.isArray(x.list) ? x.list : []; }
+function allPlaces() {
+  var out = ["center", "own"];
+  savedPlaces().concat(state.classes.map(function (c) { return c.place; })).forEach(function (p) { if (isOtherPlace(p) && out.indexOf(p) < 0) out.push(p); });
+  return out;
+}
+function renderPlaceTags() {
+  var cur = $("cPlace").value || "center";
+  var used = state.classes.map(function (c) { return c.place; });
+  $("cPlaceTags").innerHTML = allPlaces().concat(isOtherPlace(cur) && allPlaces().indexOf(cur) < 0 ? [cur] : []).map(function (k) {
+    var canDel = isOtherPlace(k) && used.indexOf(k) < 0;
+    return '<button type="button" class="ptag" data-ptag="' + esc(k) + '" aria-pressed="' + (k === cur) + '">' + esc(placeLabel(k)) + (canDel ? '<span class="x" data-pdel="' + esc(k) + '" title="Xóa thẻ này" aria-label="Xóa thẻ ' + esc(k) + '">×</span>' : "") + "</button>";
+  }).join("");
+}
+function setPlace(p) { $("cPlace").value = p || "center"; renderPlaceTags(); }
+function savePlaces(list) {
+  var i = (state.settings || []).findIndex(function (x) { return x.id === "places"; });
+  if (i >= 0) state.settings[i] = { id: "places", list: list }; else state.settings.push({ id: "places", list: list });
+  if (db) db.doc("settings/places").set({ list: list }).catch(function () {});
+}
+function addPlace() {
+  var v = $("cPlaceNew").value.trim().replace(/\s+/g, " ");
+  if (!v) { $("cPlaceNew").focus(); return; }
+  var low = v.toLowerCase(), hit = allPlaces().filter(function (k) { return placeLabel(k).toLowerCase() === low; })[0];
+  if (!hit) { hit = v; savePlaces(savedPlaces().concat([v])); }
+  $("cPlaceNew").value = ""; setPlace(hit);
+}
+$("cPlaceAdd").addEventListener("click", addPlace);
+$("cPlaceNew").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addPlace(); } });
+$("cPlaceTags").addEventListener("click", function (e) {
+  var d = e.target.closest("[data-pdel]");
+  if (d) { e.stopPropagation(); var k = d.dataset.pdel; savePlaces(savedPlaces().filter(function (x) { return x !== k; })); if ($("cPlace").value === k) $("cPlace").value = "center"; renderPlaceTags(); return; }
+  var t = e.target.closest("[data-ptag]"); if (t) setPlace(t.dataset.ptag);
+});
 /* Thêm học viên vào lớp ngay ở phần điểm danh; nút tắt thêm lớp, thêm học viên. */
 function fillAddHv(cid, people) {
   var inIds = people.map(function (h) { return h.id; });
@@ -2732,8 +2780,10 @@ function renderReport() {
   var D = reportData(), P = D.P, p = D.p;
   $("repRange").textContent = "Kỳ báo cáo: " + P.label + ".";
   var cls = repClasses(), now = new Date();
-  var pick = cls.map(function (c) { var x = repClassStats(c, P.from, P.to), on = repIsSel(p, c.id, c); return { id: c.id, name: c.name + (c.level ? " · " + c.level : ""), place: c.place === "center" ? "GO" : "YEYE", size: x.size, n: x.held.length + x.upcoming.length, on: on }; });
+  var pick = cls.map(function (c) { var x = repClassStats(c, P.from, P.to), on = repIsSel(p, c.id, c); return { id: c.id, name: c.name + (c.level ? " · " + c.level : ""), place: placeLabel(c.place), size: x.size, n: x.held.length + x.upcoming.length, on: on }; });
   var kyN = repKynaStats(P.from, P.to); if (kyN.held + kyN.upcoming + kyN.cancelled) pick.push({ id: "__kyna", name: "Kyna 1 kèm 1", place: "Kyna", size: kyN.size, n: kyN.held + kyN.upcoming, on: repIsSel(p, "__kyna"), noTarget: true });
+  var selHtml = allPlaces().filter(function (k) { return repClasses().some(function (c) { return placeKey(c.place) === k; }); }).map(function (k) { return '<button class="btn quiet sm" type="button" data-repsel="' + esc(k) + '">Chỉ lớp ' + esc(placeLabel(k)) + "</button>"; }).join("");
+  if ($("repSelPlaces").innerHTML !== selHtml) $("repSelPlaces").innerHTML = selHtml;
   var focus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.rptg;
   if (!focus) $("repPick").innerHTML = pick.length ? pick.map(function (r) { return '<tr class="' + (r.on ? "" : "off") + '"><td><input type="checkbox" data-rpsel="' + esc(r.id) + '"' + (r.on ? " checked" : "") + ' aria-label="Chọn ' + esc(r.name) + '"></td><td>' + esc(r.name) + "</td><td>" + r.place + '</td><td class="n">' + r.size + "</td><td>" + (r.noTarget ? "" : '<input type="number" min="0" max="99" data-rptg="' + esc(r.id) + '" value="' + esc(p.target[r.id] || "") + '">') + '</td><td class="n">' + r.n + "</td></tr>"; }).join("") : '<tr><td colspan="6" class="empty">Chưa có lớp nào. Thêm lớp ở mục Lịch.</td></tr>';
   ["org1", "org2", "dept", "teacher"].forEach(function (k) { var el = document.querySelector('[data-rp="' + k + '"]'); if (el !== document.activeElement) el.value = p[k]; });
@@ -2773,10 +2823,10 @@ $("repPick").addEventListener("change", function (e) {
   if (t.dataset.rpsel) repPrefsSave(function (p) { if (t.checked) p.sel[t.dataset.rpsel] = true; else delete p.sel[t.dataset.rpsel]; });
   if (t.dataset.rptg) repPrefsSave(function (p) { var v = parseInt(t.value, 10); if (v > 0) p.target[t.dataset.rptg] = v; else delete p.target[t.dataset.rptg]; });
 });
-document.querySelectorAll("[data-repsel]").forEach(function (b) { b.addEventListener("click", function () {
+document.querySelector("#view-report").addEventListener("click", function (e) { var b = e.target.closest("[data-repsel]"); if (!b) return; (function () {
   var m = b.dataset.repsel;
-  repPrefsSave(function (p) { p.sel = {}; repClasses().forEach(function (c) { if (m === "all" || c.place === m || (m === "own" && c.place !== "center")) p.sel[c.id] = true; }); if (m === "all") p.sel.__kyna = true; });
-}); });
+  repPrefsSave(function (p) { p.sel = {}; repClasses().forEach(function (c) { if (m === "all" || placeKey(c.place) === m) p.sel[c.id] = true; }); if (m === "all") p.sel.__kyna = true; });
+})(); });
 $("repCopy").addEventListener("click", function () { var t = reportText(reportData()); if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { $("repStatus").textContent = "Đã sao chép báo cáo. Dán vào Zalo, Word hoặc Google Docs."; }, function () { $("repStatus").textContent = "Trình duyệt chặn sao chép, chị bấm Tải Excel nhé."; }); });
 $("repPrint").addEventListener("click", function () {
   var D = reportData();
