@@ -250,6 +250,8 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
 .rv-people { margin: 8px 0 4px; }
 /* Báo cáo tuần, tháng */
 .rep-pick td { vertical-align: middle; }
+.rp-nav { display: flex; gap: 6px; align-items: center; }
+.rp-nav select, .rp-nav input { flex: 1; min-width: 0; }
 .rep-pick input[type=number] { width: 70px; padding: 3px 6px; }
 .rep-pick input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
 .rep-pick tr.off td { color: var(--muted); }
@@ -668,8 +670,8 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
       <h2 class="ic ic-bamboo">Báo cáo tuần, tháng</h2>
       <div class="two">
         <label for="repType">Loại báo cáo<select id="repType"><option value="month">Báo cáo tháng</option><option value="week">Báo cáo tuần</option></select></label>
-        <label for="repMonth" id="repMonthL">Tháng<input id="repMonth" type="month"></label>
-        <label for="repWeek" id="repWeekL" hidden>Chọn một ngày trong tuần<input id="repWeek" type="date"></label>
+        <label for="repMonth" id="repMonthL">Tháng<span class="rp-nav"><button class="btn quiet sm" type="button" data-repstep="-1" aria-label="Tháng trước">◀</button><select id="repMonth"></select><button class="btn quiet sm" type="button" data-repstep="1" aria-label="Tháng sau">▶</button></span></label>
+        <label for="repWeek" id="repWeekL" hidden>Chọn một ngày trong tuần<span class="rp-nav"><button class="btn quiet sm" type="button" data-repstep="-1" aria-label="Tuần trước">◀</button><input id="repWeek" type="date"><button class="btn quiet sm" type="button" data-repstep="1" aria-label="Tuần sau">▶</button></span></label>
       </div>
       <p class="status" id="repRange" style="margin:6px 0 0"></p>
       <div class="head-row" style="margin-top:12px"><h3 style="margin:0">Chọn lớp đưa vào báo cáo</h3><div class="actions"><button class="btn quiet sm" type="button" data-repsel="all">Tất cả</button><span id="repSelPlaces" style="display:contents"></span><button class="btn quiet sm" type="button" data-repsel="none">Bỏ chọn</button></div></div>
@@ -2656,8 +2658,8 @@ function repPrefs() { var p = repSetting("report-prefs") || {}; return { org1: p
 function repSave(id, data) { var cur = (state.settings || []).findIndex(function (x) { return x.id === id; }); if (cur >= 0) state.settings[cur] = Object.assign({ id: id }, data); else state.settings.push(Object.assign({ id: id }, data)); return db.doc("settings/" + id).set(data).catch(function () { $("repStatus").textContent = "Chưa lưu được. Kiểm tra mạng rồi thử lại."; }); }
 function repPeriod() {
   var type = $("repType").value, now = new Date();
-  if (!$("repMonth").value) $("repMonth").value = now.getFullYear() + "-" + pad(now.getMonth() + 1);
-  if (!$("repWeek").value) $("repWeek").value = ymd(now);
+  repMonthOptions();
+  if (!$("repWeek").value) $("repWeek").value = ymd(now.getDay() === 1 ? addDays(now, -7) : now);
   $("repMonthL").hidden = type !== "month"; $("repWeekL").hidden = type !== "week";
   var from, to, next0, next1, o = { type: type };
   if (type === "week") {
@@ -2674,6 +2676,24 @@ function repPeriod() {
   o.from = ymd(from); o.to = ymd(to); o.next0 = ymd(next0); o.next1 = ymd(next1);
   return o;
 }
+/* Danh sách tháng: 24 tháng gần nhất và tháng sau. Đầu tháng (ngày 1–7) mở sẵn tháng trước để làm báo cáo. */
+function repMonthOptions() {
+  var sel = $("repMonth"), now = new Date(), cur = sel.value;
+  if (!cur) { var d0 = now.getDate() <= 7 ? new Date(now.getFullYear(), now.getMonth() - 1, 1) : now; cur = d0.getFullYear() + "-" + pad(d0.getMonth() + 1); }
+  var opts = [];
+  for (var i = 1; i >= -24; i--) { var d = new Date(now.getFullYear(), now.getMonth() + i, 1); opts.push(d.getFullYear() + "-" + pad(d.getMonth() + 1)); }
+  if (opts.indexOf(cur) < 0) opts.push(cur);
+  var html = opts.map(function (v) { var m = v.split("-"); return '<option value="' + v + '">Tháng ' + m[1] + "/" + m[0] + "</option>"; }).join("");
+  if (sel.dataset.h !== html) { sel.innerHTML = html; sel.dataset.h = html; }
+  sel.value = cur;
+}
+document.querySelectorAll("[data-repstep]").forEach(function (b) { b.addEventListener("click", function () {
+  var k = Number(b.dataset.repstep);
+  repNotesFlush();
+  if ($("repType").value === "week") { $("repWeek").value = ymd(addDays(toDate($("repWeek").value || ymd(new Date())), 7 * k)); }
+  else { var m = ($("repMonth").value || "").split("-").map(Number), d = new Date(m[0], m[1] - 1 + k, 1); $("repMonth").value = ""; $("repMonth").dataset.h = ""; repMonthOptions(); var v = d.getFullYear() + "-" + pad(d.getMonth() + 1); if (!Array.prototype.some.call($("repMonth").options, function (o) { return o.value === v; })) { $("repMonth").insertAdjacentHTML("beforeend", '<option value="' + v + '">Tháng ' + pad(d.getMonth() + 1) + "/" + d.getFullYear() + "</option>"); $("repMonth").dataset.h = "x"; } $("repMonth").value = v; }
+  renderReport();
+}); });
 function repDays(a, b) { var out = []; for (var d = toDate(a), e = toDate(b), i = 0; d <= e && i < 400; d = addDays(d, 1), i++) out.push(ymd(d)); return out; }
 function repHours(t) { var a = String(t[0] || "0:0").split(":").map(Number), b = String(t[1] || "0:0").split(":").map(Number); return Math.max(0, (b[0] * 60 + b[1] - a[0] * 60 - a[1]) / 60); }
 function repType(lv) { lv = String(lv || "").toUpperCase(); return lv.indexOf("YCT") === 0 ? "YCT" : lv.indexOf("HSK") === 0 ? "HSK" : "Giao tiếp"; }
