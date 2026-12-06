@@ -274,6 +274,53 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
   html, body { height: auto !important; overflow: visible !important; }
 }
 .rp-print { display: none; }
+#hsPage { position: fixed; inset: 0; z-index: 900; background: var(--solid); color: var(--ink); overflow: auto; }
+#hsPage[hidden] { display: none; }
+body.hs-open { overflow: hidden; }
+.hs-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; padding: 8px 14px; background: var(--solid); border-bottom: 1px solid var(--line); }
+.hs-bar .hint { flex: 1; min-width: 120px; }
+.hs-body { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; }
+.hs-head h2 { margin: 0 0 6px; font-size: 24px; }
+.hs-head .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.hs-head .hs-cls { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.hs-head > .hint { margin-top: 6px; }
+.hs-filter { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 14px 0 4px; }
+.hs-filter label.num { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 13px; }
+.hs-filter .seg { justify-content: flex-start; }
+.hs-filter input, .hs-filter select { width: auto; padding: 4px 8px; }
+.hs-period { margin-bottom: 8px; }
+.hs-body h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 16px 0 6px; text-transform: uppercase; letter-spacing: .05em; }
+.hs-two { display: grid; gap: 4px 24px; }
+@media (min-width: 860px) { .hs-two { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+.hs-chart { width: 100%; height: auto; display: block; color: var(--ink); }
+.hs-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin: 4px 0; }
+.hs-legend i, .hs-dots i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+.hs-dots { display: flex; flex-wrap: wrap; gap: 4px; }
+.hs-dots i { width: 16px; height: 16px; margin: 0; border-radius: 4px; }
+.hs-month { border: 1px solid var(--line); border-radius: 12px; margin: 8px 0; padding: 0 12px; }
+.hs-month > summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.hs-ses { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 3px; }
+.hs-ses.off { opacity: .8; }
+.hs-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 2px; }
+.hs-ov { font-size: 12px; font-weight: 600; color: var(--accent); }
+.hs-ln { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; font-size: 13.5px; line-height: 1.45; }
+.hs-ln b { font-weight: 600; color: var(--muted); font-size: 12px; padding-top: 1px; }
+.hs-lesson summary { cursor: pointer; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.hs-lesson .hs-ln { margin-top: 3px; }
+.link.hs-name { font: inherit; font-weight: inherit; color: inherit; text-decoration: none; padding: 0; text-align: left; }
+.link.hs-name:hover { text-decoration: underline; }
+.hs-print-text { display: none; }
+@media print {
+  body.print-hs > *:not(#hsPage) { display: none !important; }
+  body.print-hs #hsPage, body.print-hs #hsPage * { visibility: visible; }
+  body.print-hs #hsPage, body.print-hs #hsPage * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.print-hs #hsPage { position: static; overflow: visible; background: #fff; color: #1f2a33; }
+  body.print-hs .hs-bar, body.print-hs .hs-filter, body.print-hs .hs-noprint, body.print-hs #hsText { display: none !important; }
+  body.print-hs .hs-print-text { display: block; white-space: pre-line; font-size: 13px; }
+  body.print-hs .hs-body { padding: 0; max-width: none; }
+  body.print-hs .hs-ses, body.print-hs .hs-card { break-inside: avoid; }
+  body.print-hs .hs-month { border: 0; padding: 0; }
+}
 
 .rv-people .fbtn.done { border-color: var(--accent); }
 .rv-people .fbtn.done::after { content: " ✓"; }
@@ -323,8 +370,6 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
 .hs-card b { font-size: 20px; }
 .hs-card span { font-size: 12px; color: var(--muted); }
 .hs-card.warn b { color: var(--danger); }
-#hdBody h3 { margin: 14px 0 6px; font-size: 15px; }
-#hdBody textarea { width: 100%; }
 .rs-wrap { overflow-x: auto; margin-top: 8px; }
 .rs { width: 100%; border-collapse: collapse; font-size: 13px; }
 .rs th { background: #3f7a2b; color: #fff; font-weight: 600; padding: 6px 8px; text-align: left; white-space: nowrap; }
@@ -790,7 +835,7 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
 
 <dialog id="planDlg" class="plandlg" aria-labelledby="pdTitle"><div class="pdhead"><div><b id="pdTitle">Giáo án</b><small id="pdSub"></small><div class="pdnav"><button class="link" type="button" id="pdPrev">‹ Buổi trước</button><button class="link" type="button" id="pdNext">Buổi sau ›</button></div></div><button class="btn quiet" type="button" id="pdClose">Đóng</button></div><div class="pdbody" id="pdBody"></div></dialog>
 <dialog id="bigDlg" class="plandlg big-dlg" aria-labelledby="bgTitle"><div class="pdhead"><div><b id="bgTitle">Soạn nội dung</b><small>Bấm Xong là lưu và thu nhỏ lại</small></div><button class="btn" type="button" id="bgDone">Xong</button></div><div class="pdbody"><textarea id="bgText" aria-labelledby="bgTitle"></textarea></div></dialog>
-<dialog id="histDlg" class="plandlg" aria-labelledby="hdTitle"><div class="pdhead"><div><b id="hdTitle">Lịch sử học</b><small id="hdSub"></small></div><div class="actions"><button class="btn sm" type="button" id="hdCopy">Sao chép nhận xét tổng kết</button><button class="btn quiet" type="button" id="hdClose">Đóng</button></div></div><div class="pdbody" id="hdBody"></div></dialog>
+<div id="hsPage" hidden role="dialog" aria-modal="true" aria-labelledby="hsName"><div class="hs-bar"><button class="btn quiet sm" type="button" id="hsBack">‹ Quay lại</button><span class="hint" id="hsStatus" aria-live="polite"></span><div class="actions"><button class="btn quiet sm" type="button" id="hsImg">Tải ảnh</button><button class="btn quiet sm" type="button" id="hsXlsx">Tải Excel</button><button class="btn quiet sm" type="button" id="hsPrint">In / lưu PDF</button></div></div><div class="hs-body" id="hsBody"></div></div>
 <div id="shotView" hidden><div class="shot-bar"><span class="hint" id="shotHint"></span><button class="btn quiet sm" type="button" id="shotClose">Đóng</button></div><div class="shot-body" id="shotBody"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>window.supabase || document.write('<script src="/supabase.js"><\/script>');</script>
@@ -1427,7 +1472,7 @@ function render() {
     if (h.done) meta += "<span>Đã dạy " + h.done + " buổi</span>";
     var absN = state.reviews.filter(function (r) { return r.studentId === h.id && (r.dd === "phep" || r.dd === "khong"); }).length;
     if (absN) meta += '<span class="chip warn">Vắng ' + absN + " buổi</span>";
-    if (state.reviews.some(function (r) { return r.studentId === h.id; })) meta += '<button class="link" type="button" data-act="history" data-id="' + esc(h.id) + '">Lịch sử</button>';
+    meta += '<button class="link" type="button" data-act="profile" data-id="' + esc(h.id) + '">Hồ sơ</button>';
     meta += '<button class="link" type="button" data-act="editStudent" data-id="' + esc(h.id) + '">' + (h.kyna ? "Ghi chú" : "Sửa") + "</button>";
     if (h.stopDate) meta += '<span class="chip ex">Ngừng học từ ' + ddmm(h.stopDate) + '</span><button class="link" type="button" data-hvback="' + esc(h.id) + '">Học lại</button>';
     if (!h.kyna) meta += delBtn("students", h.id);
@@ -1437,7 +1482,7 @@ function render() {
       var bits = [HW[rs.hw] ? HW[rs.hw][0] : ""].concat((Array.isArray(rs.at) ? rs.at : []).slice(0, 2).map(function (k) { return ATT[k] ? ATT[k][0] : ""; })).filter(Boolean);
       return bits.length ? "<div>Nhận xét gần nhất: " + esc(rs.date.split("-").reverse().slice(0, 2).join("/")) + " · " + esc(bits.join(" · ")) + "</div>" : "";
     })() + (h.note ? '<p class="desc">' + esc(h.note) + "</p>" : "");
-    return '<div class="course"><div class="title">' + esc(h.name) + '</div><div class="meta">' + meta + '</div><div class="who">' + more + "</div></div>";
+    return '<div class="course"><div class="title"><button class="link hs-name" type="button" data-act="profile" data-id="' + esc(h.id) + '" title="Mở hồ sơ học tập">' + esc(h.name) + '</button></div><div class="meta">' + meta + '</div><div class="who">' + more + "</div></div>";
   }).join(""), "Chưa có học viên phù hợp.");
 
   /* Kế hoạch */
@@ -1569,7 +1614,7 @@ document.addEventListener("click", async function (ev) {
     }
     if (act === "editClass") { editClass(id); return; }
     if (act === "editStudent") { editStudent(id); return; }
-    if (act === "history") { showHistory(id); return; }
+    if (act === "history" || act === "profile") { showProfile(id); return; }
     if (act === "classDone") {
       var dn = el.dataset.val === "1";
       if (el.dataset.src === "kyna") {
@@ -1982,8 +2027,9 @@ function carryOf(sid, date, r) {
 function numOf(v) { var n = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(n) ? n : null; }
 function fmtNum(n) { return (Math.round(n * 10) / 10).toString().replace(".", ","); }
 function ddmm(date) { var d = toDate(date); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1); }
-function historyData(sid) {
-  var rows = reviewsOfStudent(sid).filter(function (r) { return r.dd; });
+function historyData(sid, opt) {
+  opt = opt || {};
+  var rows = reviewsOfStudent(sid).filter(function (r) { return r.dd && (!opt.from || String(r.date) >= opt.from) && (!opt.to || String(r.date) <= opt.to) && (!opt.cid || r.classId === opt.cid); });
   var o = { rows: rows, n: rows.length, co: 0, muon: 0, phep: 0, khong: 0, hw: { du: 0, chua: 0, khonglam: 0, khongmang: 0 }, hwN: 0, chepChua: 0, clipBad: 0, sachBad: 0, ghiBad: 0, hwPct: [], testPct: [], hwRaw: [], testRaw: [], err: {}, kt: {} };
   rows.forEach(function (r) {
     if (o[r.dd] !== undefined) o[r.dd]++;
@@ -2001,7 +2047,7 @@ function historyData(sid) {
     Object.keys(kt).forEach(function (k) { if (!SKILLS[k] || !LEVELS[kt[k]]) return; o.kt[k] = o.kt[k] || { tot: 0, kha: 0, can: 0, last: "" }; o.kt[k][kt[k]]++; o.kt[k].last = kt[k]; });
   });
   o.errTop = Object.keys(o.err).sort(function (a, b) { return o.err[b] - o.err[a]; });
-  o.pending = pendingWords(sid, "9999-12-31");
+  o.pending = pendingWords(sid, opt.to ? opt.to + "~" : "9999-12-31");
   return o;
 }
 function avg(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; }
@@ -2057,36 +2103,287 @@ function historyText(h, o) {
   else L.push(ask.length ? "Nhờ phụ huynh nhắc con " + joinVi(ask) + " giúp cô nhé. Cô cảm ơn phụ huynh đã đồng hành cùng con ạ!" : "Con đã học rất chăm chỉ. Cô cảm ơn phụ huynh đã đồng hành cùng con ạ!");
   return L.join("\n");
 }
-var HIST_CUR = null;
-function showHistory(sid) {
-  var h = state.students.filter(function (x) { return x.id === sid; })[0];
-  if (!h) return;
-  HIST_CUR = sid;
-  var o = historyData(sid), present = o.co + o.muon;
-  $("hdTitle").textContent = "Lịch sử học · " + titleName(h.name);
-  $("hdSub").textContent = o.n ? o.n + " buổi đã điểm danh" : "Chưa có buổi nào";
+/* ===== Hồ sơ học viên: trang riêng toàn màn hình (06/12/2026) ===== */
+var HS = { sid: "", range: "all", from: "", to: "", cid: "" };
+function hsStudent() { return state.students.filter(function (x) { return x.id === HS.sid; })[0]; }
+function hsFullDate(d) { var x = toDate(d); return pad(x.getDate()) + "/" + pad(x.getMonth() + 1) + "/" + x.getFullYear(); }
+function hsDay(d) { var x = toDate(d); return WD_SHORT[x.getDay()] + ", " + pad(x.getDate()) + "/" + pad(x.getMonth() + 1); }
+function hsClass(cid) { return state.classes.filter(function (x) { return x.id === cid; })[0]; }
+function hsPeriod() {
+  var now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  if (HS.range === "m0") return { from: ymd(new Date(y, m, 1)), to: ymd(new Date(y, m + 1, 0)), label: "Tháng " + pad(m + 1) + "/" + y };
+  if (HS.range === "m1") return { from: ymd(new Date(y, m - 1, 1)), to: ymd(new Date(y, m, 0)), label: "Tháng " + pad(new Date(y, m - 1, 1).getMonth() + 1) + "/" + new Date(y, m - 1, 1).getFullYear() };
+  if (HS.range === "custom") return { from: HS.from, to: HS.to, label: (HS.from ? "Từ " + hsFullDate(HS.from) : "") + (HS.to ? (HS.from ? " đến " : "Đến ") + hsFullDate(HS.to) : "") || "Cả quá trình" };
+  return { from: "", to: "", label: "Cả quá trình" };
+}
+/* Số liệu của học viên trong khoảng thời gian / lớp đang lọc. */
+function hsData() {
+  var P = hsPeriod(), o = historyData(HS.sid, { from: P.from, to: P.to, cid: HS.cid });
+  o.P = P; return o;
+}
+function hsAttend(r) { var a = ATTEND[r.dd]; return a ? '<span class="pill" style="background:' + a[1] + ';color:#fff">' + esc(a[0]) + "</span>" : ""; }
+function hsLesson(r) {
+  var c = hsClass(r.classId), v = c ? vocabOf(c, r.date) : String(sessionOf(r.classId, r.date).vocab || "").split(/\r?\n/).filter(Boolean);
+  var p = c ? patternOf(c, r.date) : String(sessionOf(r.classId, r.date).pattern || "");
+  return { vocab: v.map(function (x) { return x.trim(); }).filter(Boolean), pattern: String(p || "").trim(), hwGiven: String(sessionOf(r.classId, r.date).hwGiven || "").trim() };
+}
+/* Mọi thông tin của một buổi, dạng [nhãn, nội dung chữ]. Dùng chung cho trang, ảnh và Excel. */
+function hsSessionInfo(r) {
+  var off = r.dd === "phep" || r.dd === "khong", s = sessionOf(r.classId, r.date), c = hsClass(r.classId), L = hsLesson(r);
+  var kt = r.kt && typeof r.kt === "object" ? r.kt : {}, hq = r.hwq && typeof r.hwq === "object" ? r.hwq : {};
+  var x = {
+    date: r.date, cls: c ? c.name : "", dd: ATTEND[r.dd] ? ATTEND[r.dd][0] : "", off: off,
+    ov: OVERALL[r.ov] || "", hw: off ? "" : (HW_TABLE[r.hw] || ""), chep: off ? "" : (CHEP[r.chep] || ""), clip: off ? "" : (CLIP[r.clip] ? CLIP[r.clip][3] : ""),
+    hwScore: off ? "" : scoreText(r.hwScore, s.maxHw), score: off ? "" : scoreText(r.score, s.maxTest),
+    sach: off ? "" : (SACH[r.sach] ? SACH[r.sach][3] : ""), ghi: off ? "" : (GHI[r.ghi] ? GHI[r.ghi][3] : ""),
+    hwq: Object.keys(hq).filter(function (k) { return HWQ[k] && LEVELS[hq[k]]; }).map(function (k) { return HWQ[k].replace(/\s*\(.*\)$/, "") + ": " + LEVELS[hq[k]]; }).join("; "),
+    att: (Array.isArray(r.at) ? r.at : []).filter(function (k) { return ATT[k]; }).map(function (k) { return ATT[k][0]; }).join(", "),
+    kt: Object.keys(kt).filter(function (k) { return SKILLS[k] && LEVELS[kt[k]]; }).map(function (k) { return SKILLS[k] + ": " + LEVELS[kt[k]]; }).join("; "),
+    err: (Array.isArray(r.hwErr) ? r.hwErr : []).filter(function (k) { return HWERR[k]; }).map(function (k) { return HWERR[k]; }).join(", "),
+    on: (Array.isArray(r.on) ? r.on : []).map(vocabHead).join(", "),
+    onDone: (Array.isArray(r.onDone) ? r.onDone : []).map(vocabHead).join(", "),
+    extra: (Array.isArray(r.extra) ? r.extra : []).filter(function (k) { return EXTRA_LABEL[k]; }).map(function (k) { return EXTRA_LABEL[k]; }).join(", "),
+    note: [r.hwNote, r.note].filter(Boolean).join(" · "),
+    vocab: L.vocab.map(vocabHead).join(", "), vocabFull: L.vocab.map(vocabFmt).join("; "), pattern: L.pattern.replace(/\s*\n\s*/g, " / "), hwGiven: L.hwGiven.replace(/\s*\n\s*/g, " / ")
+  };
+  x.cmt = off ? (x.note || "") : [x.ov ? "Đánh giá: " + x.ov : "", x.att, x.extra, x.err ? "Lỗi: " + x.err : "", x.on ? "Cần ôn: " + x.on : "", x.note].filter(Boolean).join(". ");
+  return x;
+}
+function hsChartSvg(rows) {
+  var pts = rows.map(function (r) {
+    var s = sessionOf(r.classId, r.date), hs = numOf(r.hwScore), ts = numOf(r.score), mh = numOf(s.maxHw), mt = numOf(s.maxTest);
+    return { d: r.date, hw: hs != null && mh ? Math.min(1, hs / mh) : null, kt: ts != null && mt ? Math.min(1, ts / mt) : null, hwT: scoreText(r.hwScore, s.maxHw), ktT: scoreText(r.score, s.maxTest) };
+  }).filter(function (p) { return p.hw != null || p.kt != null; });
+  if (!pts.length) return '<p class="hint">Chưa có điểm nào có điểm tối đa trong khoảng này. Chị nhập "điểm tối đa" ở Nội dung buổi học để biểu đồ tự vẽ.</p>';
+  var W = 640, H = 210, L = 38, R = 22, T = 12, B = 34, n = pts.length, step = n > 1 ? (W - L - R) / (n - 1) : 0;
+  function X(i) { return n > 1 ? L + i * step : (L + W - R) / 2; }
+  function Y(v) { return T + (1 - v) * (H - T - B); }
+  var g = "";
+  [0, .25, .5, .75, 1].forEach(function (v) { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="currentColor" stroke-opacity=".12"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">' + v * 100 + "%</text>"; });
+  var every = Math.max(1, Math.ceil(n / 10));
+  pts.forEach(function (p, i) { if (i % every === 0 || i === n - 1) g += '<text x="' + X(i) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">' + ddmm(p.d) + "</text>"; });
+  [["hw", "#3f7a2b", "BTVN"], ["kt", "#c0702a", "Kiểm tra"]].forEach(function (sr) {
+    var line = []; pts.forEach(function (p, i) { if (p[sr[0]] != null) line.push(X(i).toFixed(1) + "," + Y(p[sr[0]]).toFixed(1)); });
+    if (line.length > 1) g += '<polyline fill="none" stroke="' + sr[1] + '" stroke-width="2.5" stroke-linejoin="round" points="' + line.join(" ") + '"/>';
+    pts.forEach(function (p, i) { if (p[sr[0]] != null) g += '<circle cx="' + X(i) + '" cy="' + Y(p[sr[0]]) + '" r="4" fill="' + sr[1] + '"><title>' + esc(sr[2] + " " + ddmm(p.d) + ": " + p[sr[0] + "T"] + " (" + Math.round(p[sr[0]] * 100) + "%)") + "</title></circle>"; });
+  });
+  return '<div class="hs-legend"><span><i style="background:#3f7a2b"></i>Điểm BTVN</span><span><i style="background:#c0702a"></i>Điểm kiểm tra</span><span class="hint">tính theo % điểm tối đa</span></div><svg class="hs-chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Biểu đồ điểm qua các buổi">' + g + "</svg>";
+}
+function hsSessionHtml(r) {
+  var x = hsSessionInfo(r), p = hwPill(r);
+  function line(lab, val) { return val ? '<div class="hs-ln"><b>' + lab + "</b><span>" + esc(val) + "</span></div>" : ""; }
+  var top = '<div class="hs-top"><b>' + esc(hsDay(r.date)) + "</b>" + (x.cls ? '<span class="chip">' + esc(x.cls) + "</span>" : "") + hsAttend(r) + (x.off ? "" : '<span class="pill ' + p[0] + '">' + esc(p[1]) + "</span>") + (x.ov ? '<span class="hs-ov">' + esc(x.ov) + "</span>" : "") + "</div>";
+  var body = x.off ? line("Ghi chú", x.note) :
+    line("Điểm", [x.hwScore ? "BTVN " + x.hwScore : "", x.score ? "Kiểm tra " + x.score : ""].filter(Boolean).join(" · ")) +
+    line("Bài tập", [x.chep, x.clip, x.hwq].filter(Boolean).join(" · ")) +
+    line("Sách vở", [x.sach, x.ghi].filter(Boolean).join(" · ")) +
+    line("Thái độ", [x.att, x.extra].filter(Boolean).join(", ")) +
+    line("Kiến thức", x.kt) + line("Lỗi", x.err) + line("Cần ôn", x.on) + line("Đã nhớ", x.onDone) + line("Ghi chú", x.note);
+  var les = (x.vocabFull || x.pattern || x.hwGiven) ? '<details class="hs-lesson"><summary>Bài học hôm đó</summary>' + line("Từ vựng", x.vocabFull) + line("Mẫu câu", x.pattern) + line("BTVN giao", x.hwGiven) + "</details>" : "";
+  return '<div class="hs-ses' + (x.off ? " off" : "") + '">' + top + body + les + "</div>";
+}
+function renderProfile() {
+  var h = hsStudent(); if (!h) { closeProfile(); return; }
+  var o = hsData(), present = o.co + o.muon, all = reviewsOfStudent(h.id).filter(function (r) { return r.dd; });
+  var cur = (h.classIds || []).map(hsClass).filter(Boolean), seen = {};
+  all.forEach(function (r) { seen[r.classId] = 1; });
+  var past = Object.keys(seen).filter(function (cid) { return (h.classIds || []).indexOf(cid) < 0; }).map(hsClass).filter(Boolean);
+  var src = h.source === "trungtam" ? "center" : h.source === "kyna" ? "kyna" : "own";
+  var html = '<header class="hs-head"><h2 id="hsName">' + esc(titleName(h.name)) + "</h2><div class=\"meta\">" + placeChip(src) + (h.code ? "<span>" + esc(h.code) + "</span>" : "") + (h.level ? "<span>" + esc(h.level) + "</span>" : "") +
+    (h.stopDate ? '<span class="chip ex">Ngừng học từ ' + esc(hsFullDate(h.stopDate)) + "</span>" : '<span class="chip">Đang học</span>') + "</div>" +
+    (cur.length ? '<div class="hs-cls"><span class="hint">Lớp đang học:</span> ' + cur.map(function (c) { return '<span class="chip">' + esc(c.name) + "</span>"; }).join("") + "</div>" : "") +
+    (past.length ? '<div class="hs-cls"><span class="hint">Lớp đã học:</span> ' + past.map(function (c) { return '<span class="chip">' + esc(c.name) + "</span>"; }).join("") + "</div>" : "") +
+    (all.length ? '<div class="hint">Buổi đầu tiên ' + hsFullDate(all[0].date) + " · gần nhất " + hsFullDate(all[all.length - 1].date) + " · tổng " + all.length + " buổi đã điểm danh</div>" : '<div class="hint">Chưa có buổi nào được điểm danh.</div>') +
+    (h.note ? '<p class="desc">' + esc(h.note) + "</p>" : "") + "</header>";
+  var clsOpts = Object.keys(seen).map(hsClass).filter(Boolean);
+  html += '<div class="hs-filter"><div class="seg sm wrap">' + [["all", "Cả quá trình"], ["m0", "Tháng này"], ["m1", "Tháng trước"], ["custom", "Tự chọn"]].map(function (x) { return '<button type="button" data-hsr="' + x[0] + '" aria-pressed="' + (HS.range === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" +
+    (HS.range === "custom" ? '<label class="num">Từ <input type="date" id="hsFrom" value="' + esc(HS.from) + '"></label><label class="num">đến <input type="date" id="hsTo" value="' + esc(HS.to) + '"></label>' : "") +
+    (clsOpts.length > 1 ? '<label class="num">Lớp <select id="hsCls"><option value="">Tất cả lớp</option>' + clsOpts.map(function (c) { return '<option value="' + esc(c.id) + '"' + (HS.cid === c.id ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select></label>" : "") + "</div>";
+  html += '<div class="hint hs-period">' + esc(o.P.label) + (HS.cid && hsClass(HS.cid) ? " · lớp " + esc(hsClass(HS.cid).name) : "") + " · " + o.n + " buổi</div>";
   var stat = function (lab, val, cls) { return '<div class="hs-card' + (cls ? " " + cls : "") + '"><b>' + val + "</b><span>" + lab + "</span></div>"; };
   var ah = avg(o.hwPct), at = avg(o.testPct);
-  var html = '<div class="hs-grid">' + stat("Có mặt", present + "/" + o.n) + stat("Vắng", o.phep + o.khong, o.phep + o.khong ? "warn" : "") + stat("Làm đủ BTVN", o.hw.du + "/" + o.hwN) + stat("Không làm BTVN", o.hw.khonglam, o.hw.khonglam ? "warn" : "") + stat("Điểm BTVN TB", ah != null ? fmtNum(ah * 100) + "%" : "–") + stat("Điểm KT TB", at != null ? fmtNum(at * 100) + "%" : "–") + "</div>";
+  html += '<div class="hs-grid">' + stat("Có mặt", present + "/" + o.n) + stat("Vắng", o.phep + o.khong, o.phep + o.khong ? "warn" : "") + stat("Đi muộn", o.muon, o.muon ? "warn" : "") + stat("Làm đủ BTVN", o.hw.du + "/" + o.hwN) + stat("Điểm BTVN TB", ah != null ? fmtNum(ah * 100) + "%" : "–") + stat("Điểm KT TB", at != null ? fmtNum(at * 100) + "%" : "–") + "</div>";
+  if (!o.n) { html += '<p class="hint" style="margin-top:12px">Không có buổi nào trong khoảng thời gian này.</p>'; $("hsBody").innerHTML = html; return; }
+  html += '<div class="hs-two"><section><h3>Điểm qua các buổi</h3>' + hsChartSvg(o.rows) + "</section>";
+  html += "<section><h3>Chuyên cần</h3><div class=\"hs-dots\">" + o.rows.map(function (r) { var a = ATTEND[r.dd]; return '<i style="background:' + a[1] + '" title="' + esc(hsDay(r.date) + ": " + a[0]) + '"></i>'; }).join("") + '</div><div class="hs-legend">' + Object.keys(ATTEND).map(function (k) { return '<span><i style="background:' + ATTEND[k][1] + '"></i>' + ATTEND[k][0] + " " + o[k] + "</span>"; }).join("") + "</div>";
   if (o.errTop.length) html += "<h3>Lỗi lặp lại</h3><div class=\"filters\">" + o.errTop.slice(0, 10).map(function (k) { return '<span class="chip' + (o.err[k] >= 2 ? " warn" : "") + '">' + esc(HWERR[k]) + " ×" + o.err[k] + "</span>"; }).join("") + "</div>";
+  if (o.pending.length) html += "<h3>Từ còn cần ôn (" + o.pending.length + ")</h3><div class=\"rs-vocab\">" + esc(o.pending.map(vocabFmt).join("\n")) + "</div>";
+  html += "</section></div>";
   var kk = Object.keys(o.kt);
   if (kk.length) html += "<h3>Kiến thức qua các buổi</h3><div class=\"rs-wrap\"><table class=\"rs\"><thead><tr><th>Kỹ năng</th><th>Tốt</th><th>Khá</th><th>Cần cố gắng</th><th>Buổi gần nhất</th></tr></thead><tbody>" + kk.map(function (k) { var x = o.kt[k]; return "<tr><td>" + esc(SKILLS[k]) + '</td><td class="n">' + x.tot + '</td><td class="n">' + x.kha + '</td><td class="n">' + x.can + "</td><td>" + esc(LEVELS[x.last] || "") + "</td></tr>"; }).join("") + "</tbody></table></div>";
-  if (o.pending.length) html += "<h3>Từ còn cần ôn (" + o.pending.length + ")</h3><div class=\"rs-vocab\">" + esc(o.pending.map(vocabFmt).join("\n")) + "</div>";
-  if (o.n) html += "<h3>Từng buổi</h3><div class=\"rs-wrap\"><table class=\"rs\"><thead><tr><th>Ngày</th><th>Lớp</th><th>BTVN</th><th>Chép từ</th><th>Điểm BTVN</th><th>Điểm KT</th><th>Lỗi</th><th>Từ cần ôn</th></tr></thead><tbody>" +
-    o.rows.slice().reverse().map(function (r) {
-      var c = state.classes.filter(function (x) { return x.id === r.classId; })[0], s = sessionOf(r.classId, r.date), p = hwPill(r), off = r.dd === "phep" || r.dd === "khong";
-      return '<tr><td class="n">' + ddmm(r.date) + "</td><td>" + esc(c ? c.name : "") + '</td><td><span class="pill ' + p[0] + '">' + esc(p[1]) + "</span>" + (r.dd === "muon" ? ' <span class="hint">muộn</span>' : "") + "</td><td>" + esc(off ? "" : (CHEP[r.chep] || "")) + '</td><td class="n">' + esc(off ? "" : scoreText(r.hwScore, s.maxHw)) + '</td><td class="n">' + esc(off ? "" : scoreText(r.score, s.maxTest)) + "</td><td>" + esc((Array.isArray(r.hwErr) ? r.hwErr : []).filter(function (k) { return HWERR[k]; }).map(function (k) { return HWERR[k]; }).join(", ")) + "</td><td>" + esc((Array.isArray(r.on) ? r.on : []).map(vocabHead).join(", ")) + "</td></tr>";
-    }).join("") + "</tbody></table></div>";
-  html += "<h3>Nhận xét tổng kết</h3><textarea id=\"hdText\" aria-label=\"Nhận xét tổng kết\" style=\"min-height:220px\">" + esc(historyText(h, o)) + "</textarea>";
-  $("hdBody").innerHTML = html;
-  var d = $("histDlg");
-  if (d.showModal && !d.open) d.showModal(); else d.setAttribute("open", "");
+  var months = {}, order = [];
+  o.rows.slice().reverse().forEach(function (r) { var k = String(r.date).slice(0, 7); if (!months[k]) { months[k] = []; order.push(k); } months[k].push(r); });
+  html += "<h3>Lịch sử từng buổi</h3>" + order.map(function (k, i) {
+    var rs = months[k], pr = rs.filter(function (r) { return r.dd === "co" || r.dd === "muon"; }).length, mo = historyData(HS.sid, { from: k + "-01", to: k + "-31", cid: HS.cid }), ma = avg(mo.hwPct), mt = avg(mo.testPct);
+    var sum = "Tháng " + k.slice(5) + "/" + k.slice(0, 4) + '<span class="hint"> · ' + rs.length + " buổi · có mặt " + pr + (ma != null ? " · BTVN " + fmtNum(ma * 100) + "%" : "") + (mt != null ? " · KT " + fmtNum(mt * 100) + "%" : "") + "</span>";
+    return '<details class="hs-month"' + (i < 2 ? " open" : "") + "><summary>" + sum + "</summary>" + rs.map(hsSessionHtml).join("") + "</details>";
+  }).join("");
+  html += '<h3>Nhận xét tổng kết</h3><textarea id="hsText" aria-label="Nhận xét tổng kết" style="min-height:220px">' + esc(historyText(h, o)) + '</textarea><div class="hs-print-text" id="hsTextPrint"></div><div class="actions hs-noprint" style="margin-top:8px"><button class="btn" type="button" id="hsCopy">Sao chép nhận xét tổng kết</button></div>';
+  $("hsBody").innerHTML = html;
 }
-$("hdClose").addEventListener("click", function () { $("histDlg").close ? $("histDlg").close() : $("histDlg").removeAttribute("open"); });
-$("hdCopy").addEventListener("click", function () {
-  var t = $("hdText"); if (!t) return;
-  if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(function () { $("hdCopy").textContent = "Đã sao chép"; setTimeout(function () { $("hdCopy").textContent = "Sao chép nhận xét tổng kết"; }, 1500); }, function () { t.focus(); t.select(); });
-  else { t.focus(); t.select(); }
+function showProfile(sid) {
+  if (!state.students.some(function (x) { return x.id === sid; })) return;
+  if (HS.sid !== sid) HS = { sid: sid, range: "all", from: "", to: "", cid: "" };
+  $("hsStatus").textContent = "";
+  renderProfile();
+  $("hsPage").hidden = false; document.body.classList.add("hs-open");
+  $("hsPage").scrollTop = 0; $("hsBack").focus();
+}
+var showHistory = showProfile;
+function closeProfile() { $("hsPage").hidden = true; document.body.classList.remove("hs-open"); }
+$("hsBack").addEventListener("click", closeProfile);
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("hsPage").hidden && !document.querySelector("dialog[open]")) closeProfile(); });
+$("hsBody").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-hsr]");
+  if (b) {
+    HS.range = b.dataset.hsr;
+    if (HS.range === "custom" && !HS.from && !HS.to) { var n = new Date(); HS.from = ymd(new Date(n.getFullYear(), n.getMonth() - 2, 1)); HS.to = ymd(n); }
+    renderProfile(); return;
+  }
+  if (e.target.id === "hsCopy") {
+    var t = $("hsText"); if (!t) return;
+    if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(function () { e.target.textContent = "Đã sao chép"; setTimeout(function () { if ($("hsCopy")) $("hsCopy").textContent = "Sao chép nhận xét tổng kết"; }, 1500); }, function () { t.focus(); t.select(); });
+    else { t.focus(); t.select(); }
+  }
+});
+$("hsBody").addEventListener("change", function (e) {
+  if (e.target.id === "hsFrom") { HS.from = e.target.value; renderProfile(); }
+  if (e.target.id === "hsTo") { HS.to = e.target.value; renderProfile(); }
+  if (e.target.id === "hsCls") { HS.cid = e.target.value; renderProfile(); }
+});
+function hsFileName(ext) { var h = hsStudent(), o = hsPeriod(); return ("ho-so-" + titleName(h ? h.name : "") + (o.from ? "-" + o.from.slice(5).replace("-", "") + "-" + o.to.slice(5).replace("-", "") : "")).replace(/[^\w\-À-ỹ]+/g, "-") + "." + ext; }
+/* In PDF: chỉ in trang hồ sơ, mở hết các tháng. */
+$("hsPrint").addEventListener("click", function () {
+  var t = $("hsText"); if (t) $("hsTextPrint").textContent = t.value;
+  var closed = [].slice.call(document.querySelectorAll("#hsBody details:not([open])"));
+  closed.forEach(function (d) { d.open = true; });
+  document.body.classList.add("print-hs");
+  var done = function () { document.body.classList.remove("print-hs"); closed.forEach(function (d) { d.open = false; }); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  window.print();
+  setTimeout(function () { if (!window.matchMedia("print").matches) done(); }, 1500);
+});
+/* Ảnh hồ sơ (vẽ bằng canvas) để gửi Zalo phụ huynh. */
+function drawProfileImage() {
+  var FONT = '"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+  var h = hsStudent(), o = hsData(), W = 1240, P = 28, LH = 21, PAD = 9;
+  var g = document.createElement("canvas").getContext("2d");
+  function f(size, bold) { g.font = (bold ? "600 " : "400 ") + size + "px " + FONT; }
+  var present = o.co + o.muon, ah = avg(o.hwPct), at = avg(o.testPct);
+  var stats = [["Có mặt", present + "/" + o.n], ["Vắng", String(o.phep + o.khong)], ["Đi muộn", String(o.muon)], ["Làm đủ BTVN", o.hw.du + "/" + o.hwN], ["Điểm BTVN TB", ah != null ? fmtNum(ah * 100) + "%" : "–"], ["Điểm KT TB", at != null ? fmtNum(at * 100) + "%" : "–"]];
+  var cols = [["Ngày", 100], ["Lớp", 150], ["Chuyên cần", 130], ["BTVN", 130], ["Điểm", 120]];
+  var used = cols.reduce(function (a, x) { return a + x[1]; }, 0); cols.push(["Nhận xét, từ cần ôn", W - 2 * P - used]);
+  var rows = o.rows.slice().reverse().map(function (r) {
+    var x = hsSessionInfo(r);
+    f(14); var cls = wrapText(g, x.cls, cols[1][1] - 2 * PAD), cmt = wrapText(g, x.cmt, cols[5][1] - 2 * PAD);
+    var sc = [x.hwScore ? "BTVN " + x.hwScore : "", x.score ? "KT " + x.score : ""].filter(Boolean);
+    var hw = wrapText(g, x.off ? "" : (x.hw || ""), cols[3][1] - 2 * PAD);
+    return { x: x, cls: cls, cmt: cmt, sc: sc, hw: hw, dd: ATTEND[r.dd], h: Math.max(1, cls.length, cmt.length, sc.length, hw.length) * LH + 2 * PAD };
+  });
+  f(14); var sumLines = wrapText(g, ($("hsText") ? $("hsText").value : historyText(h, o)).replace(/^.*\n/, ""), W - 2 * P - 20);
+  var chartH = (o.hwPct.length || o.testPct.length) ? 230 : 0;
+  var top = P + 92, H = top + 84 + (chartH ? chartH + 16 : 0) + 36 + rows.reduce(function (a, r) { return a + r.h; }, 0) + 30 + sumLines.length * 20 + 24 + P;
+  var scale = Math.min(2, Math.sqrt(16000000 / (W * H)));
+  var cv = document.createElement("canvas"); cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+  g = cv.getContext("2d"); g.scale(scale, scale); g.textBaseline = "top";
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#2b3640"; f(24, true); g.fillText("Hồ sơ học tập · " + titleName(h.name), P, P);
+  var cn = (h.classIds || []).map(hsClass).filter(Boolean).map(function (c) { return c.name; }).join(", ");
+  g.fillStyle = "#6b737b"; f(15); g.fillText([o.P.label + (HS.cid && hsClass(HS.cid) ? " · lớp " + hsClass(HS.cid).name : ""), cn ? "Lớp: " + cn : "", h.level || ""].filter(Boolean).join("   ·   "), P, P + 38);
+  var y = top, bw = (W - 2 * P - 5 * 12) / 6;
+  stats.forEach(function (s, i) {
+    var x0 = P + i * (bw + 12);
+    g.fillStyle = "#f3f6ef"; g.beginPath(); if (g.roundRect) g.roundRect(x0, y, bw, 68, 12); else g.rect(x0, y, bw, 68); g.fill();
+    g.fillStyle = "#2b3640"; f(24, true); g.fillText(s[1], x0 + 14, y + 10); g.fillStyle = "#6b737b"; f(13); g.fillText(s[0], x0 + 14, y + 44);
+  });
+  y += 84;
+  if (chartH) {
+    var pts = o.rows.map(function (r) { var s = sessionOf(r.classId, r.date), hs = numOf(r.hwScore), ts = numOf(r.score), mh = numOf(s.maxHw), mt = numOf(s.maxTest); return { d: r.date, hw: hs != null && mh ? Math.min(1, hs / mh) : null, kt: ts != null && mt ? Math.min(1, ts / mt) : null }; }).filter(function (p) { return p.hw != null || p.kt != null; });
+    var cL = P + 44, cR = W - P - 10, cT = y + 30, cB = y + chartH - 30, n = pts.length;
+    var X = function (i) { return n > 1 ? cL + i * (cR - cL) / (n - 1) : (cL + cR) / 2; }, Y = function (v) { return cT + (1 - v) * (cB - cT); };
+    g.fillStyle = "#2b3640"; f(15, true); g.fillText("Điểm qua các buổi (% điểm tối đa)", P, y);
+    [["#3f7a2b", "Điểm BTVN"], ["#c0702a", "Điểm kiểm tra"]].forEach(function (l, i) { var lx = W - P - 300 + i * 150; g.fillStyle = l[0]; g.fillRect(lx, y + 4, 14, 10); g.fillStyle = "#6b737b"; f(13); g.fillText(l[1], lx + 20, y + 1); });
+    [0, .5, 1].forEach(function (v) { g.fillStyle = "#e6e1d8"; g.fillRect(cL, Y(v), cR - cL, 1); g.fillStyle = "#6b737b"; f(12); g.fillText(v * 100 + "%", P, Y(v) - 7); });
+    var every = Math.max(1, Math.ceil(n / 14));
+    pts.forEach(function (p, i) { if (i % every === 0 || i === n - 1) { g.fillStyle = "#6b737b"; f(12); g.fillText(ddmm(p.d), Math.min(X(i) - 16, W - P - 36), cB + 8); } });
+    [["hw", "#3f7a2b"], ["kt", "#c0702a"]].forEach(function (sr) {
+      g.strokeStyle = sr[1]; g.lineWidth = 2.5; g.beginPath(); var st = false;
+      pts.forEach(function (p, i) { if (p[sr[0]] == null) return; if (!st) { g.moveTo(X(i), Y(p[sr[0]])); st = true; } else g.lineTo(X(i), Y(p[sr[0]])); }); g.stroke();
+      g.fillStyle = sr[1]; pts.forEach(function (p, i) { if (p[sr[0]] == null) return; g.beginPath(); g.arc(X(i), Y(p[sr[0]]), 4, 0, 6.29); g.fill(); });
+    });
+    y += chartH + 16;
+  }
+  g.fillStyle = "#3f7a2b"; g.fillRect(P, y, W - 2 * P, 36);
+  g.fillStyle = "#ffffff"; f(14, true);
+  var cx = P; cols.forEach(function (c) { g.fillText(c[0], cx + PAD, y + 10); cx += c[1]; });
+  y += 36;
+  rows.forEach(function (r, ri) {
+    if (ri % 2) { g.fillStyle = "#f7f4ef"; g.fillRect(P, y, W - 2 * P, r.h); }
+    g.fillStyle = "#e3dcd2"; g.fillRect(P, y, W - 2 * P, 1);
+    var x0 = P, ty = y + PAD + 2;
+    g.fillStyle = "#2b3640"; f(14, true); g.fillText(ddmm(r.x.date), x0 + PAD, ty); x0 += cols[0][1];
+    f(14); r.cls.forEach(function (l, i) { g.fillText(l, x0 + PAD, ty + i * LH); }); x0 += cols[1][1];
+    if (r.dd) { f(12.5, true); var pw = g.measureText(r.dd[0]).width + 18; g.fillStyle = r.dd[1]; g.beginPath(); if (g.roundRect) g.roundRect(x0 + PAD, y + PAD, pw, 22, 11); else g.rect(x0 + PAD, y + PAD, pw, 22); g.fill(); g.fillStyle = "#fff"; g.fillText(r.dd[0], x0 + PAD + 9, y + PAD + 4); }
+    x0 += cols[2][1];
+    g.fillStyle = "#2b3640"; f(14); r.hw.forEach(function (l, i) { g.fillText(l, x0 + PAD, ty + i * LH); }); x0 += cols[3][1];
+    r.sc.forEach(function (l, i) { g.fillText(l, x0 + PAD, ty + i * LH); }); x0 += cols[4][1];
+    r.cmt.forEach(function (l, i) { g.fillText(l, x0 + PAD, ty + i * LH); });
+    y += r.h;
+  });
+  g.fillStyle = "#e3dcd2"; g.fillRect(P, y, W - 2 * P, 1);
+  y += 30;
+  g.fillStyle = "#2b3640"; f(16, true); g.fillText("Nhận xét tổng kết", P, y - 4); y += 24;
+  g.fillStyle = "#2b3640"; f(14); sumLines.forEach(function (l, i) { g.fillText(l, P + 10, y + i * 20); });
+  return cv;
+}
+$("hsImg").addEventListener("click", function () {
+  if (!hsData().n) { $("hsStatus").textContent = "Không có buổi nào để tạo ảnh."; return; }
+  $("hsStatus").textContent = "Đang tạo ảnh…";
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () {
+    drawProfileImage().toBlob(function (b) { if (b) { saveBlob(b, hsFileName("png")); $("hsStatus").textContent = "Đã tải ảnh."; } else $("hsStatus").textContent = "Không tạo được ảnh, chị thử lại giúp em."; }, "image/png");
+  });
+});
+/* Excel: trang Tổng quan + trang Từng buổi. */
+async function buildProfileXlsx() {
+  var h = hsStudent(), o = hsData(), wb = new ExcelJS.Workbook(), FONT = "Times New Roman";
+  var thin = { style: "thin", color: { argb: "FF9F9F9F" } }, bd = { top: thin, left: thin, bottom: thin, right: thin };
+  var ws = wb.addWorksheet("Tổng quan"); ws.columns = [{ width: 22 }, { width: 70 }];
+  var r = 1;
+  function put(a, b, opt) { opt = opt || {}; var c1 = ws.getCell(r, 1), c2 = ws.getCell(r, 2); c1.value = a; c2.value = b; c1.font = { name: FONT, size: opt.size || 12, bold: true }; c2.font = { name: FONT, size: opt.size || 12, bold: !!opt.bold }; c2.alignment = { wrapText: true, vertical: "top" }; c1.alignment = { vertical: "top" }; r++; }
+  put("HỒ SƠ HỌC TẬP", titleName(h.name), { size: 14, bold: true });
+  put("Thời gian", o.P.label + (HS.cid && hsClass(HS.cid) ? " · lớp " + hsClass(HS.cid).name : ""));
+  if (h.code) put("Mã học viên", h.code);
+  if (h.level) put("Trình độ", h.level);
+  put("Lớp đang học", (h.classIds || []).map(hsClass).filter(Boolean).map(function (c) { return c.name; }).join(", "));
+  if (h.stopDate) put("Ngừng học từ", hsFullDate(h.stopDate));
+  r++;
+  var ah = avg(o.hwPct), at = avg(o.testPct);
+  put("Số buổi", o.n); put("Có mặt", o.co + o.muon); put("Đi muộn", o.muon); put("Vắng có phép", o.phep); put("Vắng không phép", o.khong);
+  put("Làm đủ BTVN", o.hw.du + "/" + o.hwN); put("Điểm BTVN TB", ah != null ? fmtNum(ah * 100) + "%" : ""); put("Điểm KT TB", at != null ? fmtNum(at * 100) + "%" : "");
+  if (o.pending.length) put("Từ còn cần ôn", o.pending.map(vocabFmt).join("; "));
+  r++;
+  put("Nhận xét tổng kết", ($("hsText") ? $("hsText").value : historyText(h, o)));
+  ws.getRow(r - 1).height = Math.max(60, String(ws.getCell(r - 1, 2).value).split("\n").length * 30);
+  var head = ["Ngày", "Lớp", "Chuyên cần", "Đánh giá chung", "BTVN", "Chép từ", "Clip", "Điểm BTVN", "Điểm KT", "Chất lượng bài", "Sách vở", "Ghi chép", "Thái độ", "Kiến thức", "Lỗi", "Từ cần ôn", "Đã nhớ", "Ghi chú", "Từ vựng bài học", "Mẫu câu", "BTVN giao"];
+  var keys = ["date", "cls", "dd", "ov", "hw", "chep", "clip", "hwScore", "score", "hwq", "sach", "ghi", "att", "kt", "err", "on", "onDone", "note", "vocabFull", "pattern", "hwGiven"];
+  var widths = [11, 16, 14, 13, 13, 15, 14, 10, 10, 28, 14, 14, 26, 30, 30, 22, 18, 26, 40, 30, 26];
+  var w2 = wb.addWorksheet("Từng buổi", { views: [{ state: "frozen", ySplit: 1, xSplit: 1 }] }); w2.columns = widths.map(function (w) { return { width: w }; });
+  head.forEach(function (t, i) { var c = w2.getCell(1, i + 1); c.value = t; c.font = { name: FONT, size: 11, bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3F7A2B" } }; c.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; c.border = bd; });
+  w2.getRow(1).height = 30;
+  o.rows.forEach(function (rr, i) {
+    var x = hsSessionInfo(rr);
+    keys.forEach(function (k, j) { var c = w2.getCell(i + 2, j + 1); c.value = k === "date" ? hsFullDate(x.date) : (x[k] || null); c.font = { name: FONT, size: 11 }; c.alignment = { vertical: "top", wrapText: true }; c.border = bd; });
+  });
+  return wb.xlsx.writeBuffer();
+}
+$("hsXlsx").addEventListener("click", async function () {
+  $("hsStatus").textContent = "Đang tạo file Excel…";
+  try {
+    if (!window.ExcelJS) await loadScript("/exceljs.min.js");
+    var buf = await buildProfileXlsx();
+    saveBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), hsFileName("xlsx"));
+    $("hsStatus").textContent = "Đã tải file Excel.";
+  } catch (x) { $("hsStatus").textContent = "Chưa tạo được file Excel. Kiểm tra mạng rồi thử lại."; }
 });
 function resultRows(c, date) {
   var s = sessionOf(c.id, date);
@@ -2253,7 +2550,7 @@ function renderReview() {
       '<label for="rf-hwn-' + sid + '">Nhận xét riêng về bài tập<input id="rf-hwn-' + sid + '" data-rf="hwNote" maxlength="300" value="' + esc(r.hwNote || "") + '"></label>' +
       '<label for="rf-note-' + sid + '">Ghi chú thêm<input id="rf-note-' + sid + '" data-rf="note" maxlength="300" value="' + esc(r.note || "") + '"></label></details>';
   }
-  $("reviewList").innerHTML = '<div class="rv" data-sid="' + sid + '"><div class="title" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + esc(titleName(h.name)) + (h.code ? ' <span class="chip hint">' + esc(h.code) + "</span>" : "") + '<button class="link" type="button" data-rhist="' + sid + '">Lịch sử</button>' + audSeg + '</div><div class="rv-detail"><div>' + form + "</div>" +
+  $("reviewList").innerHTML = '<div class="rv" data-sid="' + sid + '"><div class="title" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + esc(titleName(h.name)) + (h.code ? ' <span class="chip hint">' + esc(h.code) + "</span>" : "") + '<button class="link" type="button" data-rhist="' + sid + '">Hồ sơ</button>' + audSeg + '</div><div class="rv-detail"><div>' + form + "</div>" +
     '<div><textarea id="rt-' + sid + '" aria-label="Lời nhận xét">' + esc(reviewText(h, c, date, r)) + '</textarea><div class="actions" style="margin-top:8px"><button class="btn" type="button" data-rcopy="' + sid + '">Sao chép</button><button class="btn quiet" type="button" data-rnext="1">Học viên tiếp</button></div></div></div></div>';
 }
 async function saveReview(sid, patch) {
@@ -2353,7 +2650,7 @@ $("reviewList").addEventListener("click", async function (e) {
     state.rSel = ids[(at0 + 1) % ids.length]; renderReview(); return;
   }
   var hb = e.target.closest("[data-rhist]");
-  if (hb) { showHistory(hb.dataset.rhist); return; }
+  if (hb) { showProfile(hb.dataset.rhist); return; }
   var au = e.target.closest("[data-raud]");
   if (au && sid) {
     var hs = state.students.filter(function (x) { return x.id === sid; })[0];
