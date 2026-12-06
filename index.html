@@ -388,6 +388,13 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
 .hv-menu button.danger { color: var(--danger); }
 .hv-menu button.armed { background: var(--danger); color: #fff; font-weight: 600; }
 .hv-menu .sub { font-size: 11.5px; color: var(--muted); padding: 0 10px 4px; }
+.fld-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.fld-head label { flex: 1; }
+.big-btn { flex: none; margin-bottom: 3px; }
+#sessBox textarea.grow { display: block; overflow-y: auto; max-height: 70vh; min-height: 72px; line-height: 1.5; }
+#sessBox textarea.grow.short { min-height: 48px; }
+.big-dlg .pdbody { max-height: none; }
+#bgText { min-height: min(70vh, 640px); font-size: 16px; line-height: 1.6; resize: vertical; }
 .vocab-hint { font-size: 12px; color: var(--muted); margin: 2px 0 6px; }
 .add-hv summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .seg.att button[aria-pressed="true"] { background: var(--c); color: #fff; }
@@ -431,6 +438,7 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
   .card, .panel { padding-inline: 14px; }
   dialog.plandlg { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; border-radius: 0; }
   .pdbody { max-height: calc(100dvh - 120px); }
+  #bgText { min-height: calc(100dvh - 130px); }
 }
 
 .login { max-width: 420px; margin: 9vh auto 0; display: grid; gap: 12px; }
@@ -623,10 +631,10 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
       </div>
       <details class="att-box" id="sessBox">
         <summary><strong>Nội dung buổi học</strong> <span class="status" id="sessSum" style="margin:0"></span></summary>
-        <label for="sVocab" style="margin-top:8px">Từ vựng buổi này (mỗi dòng một từ, dạng: 家 jiā: nhà)<textarea id="sVocab" data-sf="vocab" maxlength="4000" placeholder="家 jiā: nhà&#10;学校 xuéxiào: trường học&#10;(chỉ cần gõ chữ Hán, app tự thêm pinyin và nghĩa)"></textarea></label>
+        <div class="fld-head" style="margin-top:8px"><label for="sVocab">Từ vựng buổi này (mỗi dòng một từ, dạng: 家 jiā: nhà)</label><button class="btn quiet sm big-btn" type="button" data-big="sVocab" aria-label="Phóng to ô Từ vựng">⛶ Phóng to</button></div><textarea class="grow" id="sVocab" data-sf="vocab" maxlength="4000" placeholder="家 jiā: nhà&#10;学校 xuéxiào: trường học&#10;(chỉ cần gõ chữ Hán, app tự thêm pinyin và nghĩa)"></textarea>
         <p class="vocab-hint" id="vocabHint">Chỉ cần gõ chữ Hán, mỗi dòng một từ. Bấm ra ngoài ô là app tự thêm pinyin và nghĩa tiếng Việt, chị sửa lại nếu cần. Nghĩa lấy từ từ điển mở <a href="https://github.com/ph0ngp/CVDICT" target="_blank" rel="noopener">CVDICT</a>.</p>
-        <label for="sPattern">Mẫu câu, ngữ pháp<textarea id="sPattern" data-sf="pattern" maxlength="2000" placeholder="你叫什么名字？- 我叫…"></textarea></label>
-        <label for="sHwGiven">Bài tập về nhà giao hôm nay<input id="sHwGiven" data-sf="hwGiven" maxlength="300" placeholder="VD: Chép mỗi từ 1 dòng, làm bài 1-3 SBT trang 12"></label>
+        <div class="fld-head"><label for="sPattern">Mẫu câu, ngữ pháp</label><button class="btn quiet sm big-btn" type="button" data-big="sPattern" aria-label="Phóng to ô Mẫu câu">⛶ Phóng to</button></div><textarea class="grow" id="sPattern" data-sf="pattern" maxlength="2000" placeholder="你叫什么名字？- 我叫…"></textarea>
+        <div class="fld-head"><label for="sHwGiven">Bài tập về nhà giao hôm nay</label><button class="btn quiet sm big-btn" type="button" data-big="sHwGiven" aria-label="Phóng to ô Bài tập về nhà">⛶ Phóng to</button></div><textarea class="grow short" id="sHwGiven" data-sf="hwGiven" maxlength="1000" placeholder="VD: Chép mỗi từ 1 dòng, làm bài 1-3 SBT trang 12"></textarea>
         <div class="two">
           <label for="sMaxTest">Điểm tối đa bài kiểm tra<input id="sMaxTest" data-sf="maxTest" type="number" min="0" max="1000" placeholder="VD: 20"></label>
           <label for="sMaxHw">Điểm tối đa BTVN<input id="sMaxHw" data-sf="maxHw" type="number" min="0" max="1000" placeholder="VD: 10"></label>
@@ -781,6 +789,7 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
 <div id="toasts" aria-live="polite"></div>
 
 <dialog id="planDlg" class="plandlg" aria-labelledby="pdTitle"><div class="pdhead"><div><b id="pdTitle">Giáo án</b><small id="pdSub"></small><div class="pdnav"><button class="link" type="button" id="pdPrev">‹ Buổi trước</button><button class="link" type="button" id="pdNext">Buổi sau ›</button></div></div><button class="btn quiet" type="button" id="pdClose">Đóng</button></div><div class="pdbody" id="pdBody"></div></dialog>
+<dialog id="bigDlg" class="plandlg big-dlg" aria-labelledby="bgTitle"><div class="pdhead"><div><b id="bgTitle">Soạn nội dung</b><small>Bấm Xong là lưu và thu nhỏ lại</small></div><button class="btn" type="button" id="bgDone">Xong</button></div><div class="pdbody"><textarea id="bgText" aria-labelledby="bgTitle"></textarea></div></dialog>
 <dialog id="histDlg" class="plandlg" aria-labelledby="hdTitle"><div class="pdhead"><div><b id="hdTitle">Lịch sử học</b><small id="hdSub"></small></div><div class="actions"><button class="btn sm" type="button" id="hdCopy">Sao chép nhận xét tổng kết</button><button class="btn quiet" type="button" id="hdClose">Đóng</button></div></div><div class="pdbody" id="hdBody"></div></dialog>
 <div id="shotView" hidden><div class="shot-bar"><span class="hint" id="shotHint"></span><button class="btn quiet sm" type="button" id="shotClose">Đóng</button></div><div class="shot-body" id="shotBody"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -2171,6 +2180,7 @@ function fillSession(c, date) {
   [["sVocab", s.vocab || (a ? a.vocab.join("\n") : "")], ["sPattern", s.pattern || (a ? a.pattern.join("\n") : "")], ["sHwGiven", s.hwGiven || ""], ["sMaxTest", s.maxTest || ""], ["sMaxHw", s.maxHw || ""]].forEach(function (p) {
     var el = $(p[0]); if (el && document.activeElement !== el) el.value = p[1];
   });
+  growAll();
   var nv = c ? vocabOf(c, date).length : 0;
   $("sessSum").textContent = nv ? "· " + nv + " từ" + (auto ? " (lấy từ giáo án)" : "") : (c && lpKey(c) ? "· chưa có từ vựng" : "· lớp chưa gắn tab giáo án");
 }
@@ -2274,7 +2284,37 @@ function copyText(text, el, msg) {
 $("rClass").addEventListener("change", renderReview);
 $("rShowPlan").addEventListener("click", function () { showPlan($("rClass").value, Number(this.dataset.n)); });
 $("rDate").addEventListener("change", renderReview);
-$("sessBox").addEventListener("input", function () { state.reviewTyping = true; });
+$("sessBox").addEventListener("input", function (e) { state.reviewTyping = true; if (e.target.classList.contains("grow")) growBox(e.target); });
+function growBox(el) {
+  if (!el || !el.offsetParent) return;
+  el.style.height = "auto";
+  el.style.height = (el.scrollHeight + el.offsetHeight - el.clientHeight) + "px";
+}
+function growAll() { document.querySelectorAll("#sessBox textarea.grow").forEach(growBox); }
+$("sessBox").addEventListener("toggle", growAll);
+window.addEventListener("resize", growAll);
+var BIG_SRC = null;
+$("sessBox").addEventListener("mousedown", function (e) { if (e.target.closest("[data-big]")) e.preventDefault(); });
+$("sessBox").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-big]"); if (!b) return;
+  var src = $(b.dataset.big), lab = document.querySelector('label[for="' + b.dataset.big + '"]'), t = $("bgText"), d = $("bigDlg");
+  BIG_SRC = src;
+  $("bgTitle").textContent = lab ? lab.textContent : "Soạn nội dung";
+  t.value = src.value; t.maxLength = src.maxLength > 0 ? src.maxLength : 4000; t.placeholder = src.placeholder;
+  if (d.showModal && !d.open) d.showModal(); else d.setAttribute("open", "");
+  t.focus();
+});
+$("bgDone").addEventListener("click", function () { var d = $("bigDlg"); if (d.close) d.close(); else { d.removeAttribute("open"); d.dispatchEvent(new Event("close")); } });
+$("bigDlg").addEventListener("close", function () {
+  var src = BIG_SRC; BIG_SRC = null;
+  if (!src) return;
+  if (src.value !== $("bgText").value) {
+    src.value = $("bgText").value;
+    src.dispatchEvent(new Event("input", { bubbles: true }));
+    src.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  growBox(src);
+});
 $("sessBox").addEventListener("change", async function (e) {
   var f = e.target.getAttribute("data-sf");
   state.reviewTyping = false;
@@ -2284,7 +2324,7 @@ $("sessBox").addEventListener("change", async function (e) {
     $("vocabHint").textContent = "Đang tra pinyin và nghĩa…";
     try {
       var r = await fillVocab(before);
-      if (el.value === before) el.value = r.text;
+      if (el.value === before) { el.value = r.text; growBox(el); }
       $("vocabHint").textContent = r.filled ? "Đã thêm pinyin, nghĩa cho " + r.filled + " từ" + (r.miss.length ? ". Chưa tìm thấy nghĩa: " + r.miss.join(", ") + ", chị điền giúp." : ". Chị xem lại và sửa nếu cần.") : "Chỉ cần gõ chữ Hán, mỗi dòng một từ. App tự thêm pinyin và nghĩa tiếng Việt.";
     } catch (x) { $("vocabHint").textContent = "Chưa tải được từ điển. Kiểm tra mạng rồi bấm vào ô, bấm ra ngoài để thử lại."; }
   }
