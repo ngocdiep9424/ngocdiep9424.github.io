@@ -377,6 +377,18 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
 .att-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .att-row:first-child { border-top: 0; }
 .add-hv { margin-top: 8px; font-size: 14px; }
+.att-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.hv-more { position: relative; display: inline-block; }
+.hv-more > summary { list-style: none; cursor: pointer; border-radius: 8px; padding: 0 7px; color: var(--muted); font-weight: 700; letter-spacing: 1px; line-height: 1.6; }
+.hv-more > summary::-webkit-details-marker { display: none; }
+.hv-more > summary:hover, .hv-more[open] > summary { background: var(--line); color: var(--ink); }
+.hv-menu { position: absolute; left: 0; top: 100%; z-index: 30; margin-top: 4px; background: var(--solid); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 4px; min-width: 230px; display: grid; }
+.hv-menu button { background: none; border: 0; text-align: left; font: inherit; font-size: 13.5px; color: var(--ink); padding: 7px 10px; border-radius: 7px; cursor: pointer; }
+.hv-menu button:hover { background: var(--accent-soft); }
+.hv-menu button.danger { color: var(--danger); }
+.hv-menu button.armed { background: var(--danger); color: #fff; font-weight: 600; }
+.hv-menu .sub { font-size: 11.5px; color: var(--muted); padding: 0 10px 4px; }
+.vocab-hint { font-size: 12px; color: var(--muted); margin: 2px 0 6px; }
 .add-hv summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .seg.att button[aria-pressed="true"] { background: var(--c); color: #fff; }
 .btn.sm { padding: 5px 12px; font-size: 13px; }
@@ -611,7 +623,8 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
       </div>
       <details class="att-box" id="sessBox">
         <summary><strong>Nội dung buổi học</strong> <span class="status" id="sessSum" style="margin:0"></span></summary>
-        <label for="sVocab" style="margin-top:8px">Từ vựng buổi này (mỗi dòng một từ, dạng: 家 jiā: nhà)<textarea id="sVocab" data-sf="vocab" maxlength="4000" placeholder="家 jiā: nhà&#10;学校 xuéxiào: trường học"></textarea></label>
+        <label for="sVocab" style="margin-top:8px">Từ vựng buổi này (mỗi dòng một từ, dạng: 家 jiā: nhà)<textarea id="sVocab" data-sf="vocab" maxlength="4000" placeholder="家 jiā: nhà&#10;学校 xuéxiào: trường học&#10;(chỉ cần gõ chữ Hán, app tự thêm pinyin và nghĩa)"></textarea></label>
+        <p class="vocab-hint" id="vocabHint">Chỉ cần gõ chữ Hán, mỗi dòng một từ. Bấm ra ngoài ô là app tự thêm pinyin và nghĩa tiếng Việt, chị sửa lại nếu cần. Nghĩa lấy từ từ điển mở <a href="https://github.com/ph0ngp/CVDICT" target="_blank" rel="noopener">CVDICT</a>.</p>
         <label for="sPattern">Mẫu câu, ngữ pháp<textarea id="sPattern" data-sf="pattern" maxlength="2000" placeholder="你叫什么名字？- 我叫…"></textarea></label>
         <label for="sHwGiven">Bài tập về nhà giao hôm nay<input id="sHwGiven" data-sf="hwGiven" maxlength="300" placeholder="VD: Chép mỗi từ 1 dòng, làm bài 1-3 SBT trang 12"></label>
         <div class="two">
@@ -979,13 +992,13 @@ function buildStudents(lessons, students, classes, now) {
   students.forEach(function (s) {
     var h = map[s.id];
     if (h) { h.note = s.note; h.docId = s.id; if (s.level) h.level = s.level; if (s.name) h.name = s.name; }
-    else map[s.id] = { id: s.id, code: s.code, name: s.name, level: s.level, source: s.source || "rieng", note: s.note, classIds: s.classIds || [], done: 0, last: null, next: null, docId: s.id };
+    else map[s.id] = { id: s.id, code: s.code, name: s.name, level: s.level, source: s.source || "rieng", note: s.note, classIds: s.classIds || [], stopDate: s.stopDate || "", done: 0, last: null, next: null, docId: s.id };
   });
   classes.forEach(function (c) {
     var n = nextOccurrence(c, ymd(now));
     Object.keys(map).forEach(function (k) {
       var h = map[k];
-      if (!(c.studentId === h.id || (h.classIds || []).indexOf(c.id) >= 0)) return;
+      if (!(c.studentId === h.id || (h.classIds || []).indexOf(c.id) >= 0) || h.stopDate) return;
       if (n) { var st = toDate(n.day + "T" + classTime(c, n.day)[0]); if (!h.next || st < h.next.date) h.next = { date: st, lesson: c.name + (n.session ? " · buổi " + n.session : "") }; }
       if (n && n.session > 1) h.done += n.session - 1;
     });
@@ -1407,6 +1420,7 @@ function render() {
     if (absN) meta += '<span class="chip warn">Vắng ' + absN + " buổi</span>";
     if (state.reviews.some(function (r) { return r.studentId === h.id; })) meta += '<button class="link" type="button" data-act="history" data-id="' + esc(h.id) + '">Lịch sử</button>';
     meta += '<button class="link" type="button" data-act="editStudent" data-id="' + esc(h.id) + '">' + (h.kyna ? "Ghi chú" : "Sửa") + "</button>";
+    if (h.stopDate) meta += '<span class="chip ex">Ngừng học từ ' + ddmm(h.stopDate) + '</span><button class="link" type="button" data-hvback="' + esc(h.id) + '">Học lại</button>';
     if (!h.kyna) meta += delBtn("students", h.id);
     var more = (h.last ? "<div>Gần nhất: " + dayLabel(h.last.date) + " · " + esc(h.last.lesson) + "</div>" : "") + (h.next ? "<div>Buổi tới: " + dayLabel(h.next.date) + " " + hm(h.next.date) + " · " + esc(h.next.lesson) + "</div>" : "") + (function () {
       var rs = state.reviews.filter(function (r) { return r.studentId === h.id; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); })[0];
@@ -1772,8 +1786,8 @@ $("classForm").addEventListener("submit", async function (e) {
 function titleName(n) {
   return String(n || "").toLocaleLowerCase("vi").split(/\s+/).map(function (w) { return w.charAt(0).toLocaleUpperCase("vi") + w.slice(1); }).join(" ");
 }
-function studentsOf(classId) { return state.students.filter(function (h) { return (h.classIds || []).indexOf(classId) >= 0; }).sort(function (a, b) { return String(a.code || a.id).localeCompare(String(b.code || b.id)); }); }
-function presentOf(cid, date) { return studentsOf(cid).filter(function (h) { var v = reviewOf(h.id, date).dd; return v === "co" || v === "muon"; }); }
+function studentsOf(classId, date) { var d = date || ymd(new Date()); return state.students.filter(function (h) { return (h.classIds || []).indexOf(classId) >= 0 && !(h.stopDate && d >= h.stopDate); }).sort(function (a, b) { return String(a.code || a.id).localeCompare(String(b.code || b.id)); }); }
+function presentOf(cid, date) { return studentsOf(cid, date).filter(function (h) { var v = reviewOf(h.id, date).dd; return v === "co" || v === "muon"; }); }
 function reviewOf(sid, date) { return state.reviews.filter(function (r) { return r.id === date + "_" + sid; })[0] || {}; }
 function lowerFirst(t) { return t.charAt(0).toLocaleLowerCase("vi") + t.slice(1); }
 function joinVi(a) { return a.length > 1 ? a.slice(0, -1).join(", ") + " và " + a[a.length - 1] : a.join(""); }
@@ -2067,7 +2081,7 @@ $("hdCopy").addEventListener("click", function () {
 });
 function resultRows(c, date) {
   var s = sessionOf(c.id, date);
-  return studentsOf(c.id).map(function (h, i) {
+  return studentsOf(c.id, date).map(function (h, i) {
     var r = reviewOf(h.id, date), p = hwPill(r), off = r.dd === "phep" || r.dd === "khong";
     var errs = (Array.isArray(r.hwErr) ? r.hwErr : []).filter(function (k) { return HWERR[k]; }).map(function (k) { return HWERR[k]; });
     var sg = off ? [] : [SACH[r.sach], GHI[r.ghi]].filter(Boolean).map(function (x) { return x[3]; });
@@ -2170,14 +2184,14 @@ function renderReview() {
   renderResults(c, date);
   $("rShowPlan").hidden = !(lpKey(c) && n > 0); $("rShowPlan").dataset.n = n;
   $("rLesson").textContent = (n > 0 ? "Buổi " + n + (c.total ? "/" + c.total : "") : "") + (lesson ? " · " + lesson : "");
-  var people = studentsOf(cid);
+  var people = studentsOf(cid, date);
   fillAddHv(cid, people);
   if (!people.length) { $("attList").innerHTML = ""; $("attSum").textContent = ""; $("rStudents").innerHTML = ""; $("reviewList").innerHTML = '<p class="empty">Lớp này chưa có học viên. Bấm "+ Thêm học viên vào lớp này" ở trên.</p>'; $("addHvBox").open = true; return; }
   var cnt = { co: 0, muon: 0, phep: 0, khong: 0 }, none = 0;
   $("attList").innerHTML = people.map(function (h) {
     var v = reviewOf(h.id, date).dd || "";
     if (cnt[v] !== undefined) cnt[v]++; else none++;
-    return '<div class="att-row"><span>' + esc(titleName(h.name)) + '</span><div class="seg sm att">' + Object.keys(ATTEND).map(function (k) {
+    return '<div class="att-row"><span class="att-name">' + esc(titleName(h.name)) + hvMenu(h, cid, date) + '</span><div class="seg sm att">' + Object.keys(ATTEND).map(function (k) {
       return '<button type="button" data-att="' + k + '" data-sid="' + esc(h.id) + '" aria-pressed="' + (v === k) + '" style="--c:' + ATTEND[k][1] + '">' + ATTEND[k][0] + "</button>";
     }).join("") + "</div></div>";
   }).join("");
@@ -2261,10 +2275,19 @@ $("rClass").addEventListener("change", renderReview);
 $("rShowPlan").addEventListener("click", function () { showPlan($("rClass").value, Number(this.dataset.n)); });
 $("rDate").addEventListener("change", renderReview);
 $("sessBox").addEventListener("input", function () { state.reviewTyping = true; });
-$("sessBox").addEventListener("change", function (e) {
+$("sessBox").addEventListener("change", async function (e) {
   var f = e.target.getAttribute("data-sf");
   state.reviewTyping = false;
   if (!f) return;
+  if (f === "vocab" && /[\u3400-\u9fff]/.test(e.target.value)) {
+    var el = e.target, before = el.value;
+    $("vocabHint").textContent = "Đang tra pinyin và nghĩa…";
+    try {
+      var r = await fillVocab(before);
+      if (el.value === before) el.value = r.text;
+      $("vocabHint").textContent = r.filled ? "Đã thêm pinyin, nghĩa cho " + r.filled + " từ" + (r.miss.length ? ". Chưa tìm thấy nghĩa: " + r.miss.join(", ") + ", chị điền giúp." : ". Chị xem lại và sửa nếu cần.") : "Chỉ cần gõ chữ Hán, mỗi dòng một từ. App tự thêm pinyin và nghĩa tiếng Việt.";
+    } catch (x) { $("vocabHint").textContent = "Chưa tải được từ điển. Kiểm tra mạng rồi bấm vào ô, bấm ra ngoài để thử lại."; }
+  }
   var patch = {}; patch[f] = e.target.value.trim();
   state.reviewEdited = true;
   saveSession(patch).then(renderReview);
@@ -2286,7 +2309,7 @@ $("reviewList").addEventListener("click", async function (e) {
   var box = e.target.closest(".rv"), sid = box && box.dataset.sid, date = $("rDate").value, r = sid ? reviewOf(sid, date) : {};
   var nx = e.target.closest("[data-rnext]");
   if (nx) {
-    var ids = studentsOf($("rClass").value).filter(function (h) { return reviewOf(h.id, date).dd; }).map(function (x) { return x.id; }), at0 = ids.indexOf(state.rSel);
+    var ids = studentsOf($("rClass").value, date).filter(function (h) { return reviewOf(h.id, date).dd; }).map(function (x) { return x.id; }), at0 = ids.indexOf(state.rSel);
     state.rSel = ids[(at0 + 1) % ids.length]; renderReview(); return;
   }
   var hb = e.target.closest("[data-rhist]");
@@ -2330,7 +2353,7 @@ $("attList").addEventListener("click", function (e) {
   renderReviewSoon();
 });
 $("attAll").addEventListener("click", async function () {
-  var date = $("rDate").value, ids = studentsOf($("rClass").value).map(function (h) { return h.id; });
+  var date = $("rDate").value, ids = studentsOf($("rClass").value, date).map(function (h) { return h.id; });
   state.reviewEdited = true;
   for (var i = 0; i < ids.length; i++) if (!reviewOf(ids[i], date).dd) await saveReview(ids[i], { dd: "co" });
   renderReview();
@@ -2339,7 +2362,7 @@ $("attAll").addEventListener("click", async function () {
 $("rCopyAll").addEventListener("click", function () {
   var c = state.classes.filter(function (x) { return x.id === $("rClass").value; })[0], date = $("rDate").value;
   if (!c) return;
-  var text = studentsOf(c.id).filter(function (h) { return reviewOf(h.id, date).dd; }).map(function (h) { return reviewText(h, c, date, reviewOf(h.id, date)); }).join("\n\n----------\n\n");
+  var text = studentsOf(c.id, date).filter(function (h) { return reviewOf(h.id, date).dd; }).map(function (h) { return reviewText(h, c, date, reviewOf(h.id, date)); }).join("\n\n----------\n\n");
   if (!text) { $("rStatus").textContent = "Chưa điểm danh học viên nào để sao chép."; return; }
   copyText(text, $("reviewList").querySelector("textarea"));
 });
@@ -2620,6 +2643,113 @@ $("cPlaceTags").addEventListener("click", function (e) {
   if (d) { e.stopPropagation(); var k = d.dataset.pdel; savePlaces(savedPlaces().filter(function (x) { return x !== k; })); if ($("cPlace").value === k) $("cPlace").value = "center"; renderPlaceTags(); return; }
   var t = e.target.closest("[data-ptag]"); if (t) setPlace(t.dataset.ptag);
 });
+/* Tự thêm pinyin và nghĩa cho từ vựng chỉ gõ chữ Hán. Từ điển CVDICT (CC BY-SA 4.0) chia 16 phần, chỉ tải phần cần. */
+var DICT_PARTS = {};
+function dictPart(ch) {
+  var i = ch.codePointAt(0) % 16;
+  if (!DICT_PARTS[i]) DICT_PARTS[i] = fetch("/dict/cv-" + (i < 10 ? "0" : "") + i + ".tsv").then(function (r) { if (!r.ok) throw new Error("dict"); return r.text(); }).then(function (t) {
+    var m = new Map(); t.split("\n").forEach(function (l) { if (!l || l.charAt(0) === "#") return; var a = l.split("\t"); m.set(a[0], [a[1].split("|")[0], a[2] || ""]); }); return m;
+  }).catch(function (x) { delete DICT_PARTS[i]; throw x; });
+  return DICT_PARTS[i];
+}
+async function dictGet(w) { var m = await dictPart(w.charAt(0)); return m.get(w) || null; }
+var HZ = /[㐀-鿿豈-﫿]/;
+/* Tách câu thành từ: ưu tiên từ dài nhất có trong từ điển (tối đa 4 chữ). */
+async function segmentHz(text) {
+  var out = [], i = 0, chars = Array.from(text);
+  while (i < chars.length) {
+    if (!HZ.test(chars[i])) { out.push({ w: chars[i], e: null }); i++; continue; }
+    var hit = null, len = 1;
+    for (var n = Math.min(4, chars.length - i); n >= 1; n--) {
+      var w = chars.slice(i, i + n).join(""); if (!HZ.test(chars[i + n - 1])) continue;
+      var e = await dictGet(w); if (e) { hit = e; len = n; break; }
+    }
+    out.push({ w: chars.slice(i, i + len).join(""), e: hit }); i += len;
+  }
+  return out;
+}
+var PUNC = { "，": ", ", "。": ". ", "？": "? ", "！": "! ", "、": ", ", "：": ": ", "；": "; ", "（": " (", "）": ") ", "…": "… " };
+async function pinyinOf(text) {
+  var seg = await segmentHz(text), out = "";
+  seg.forEach(function (x, k) { if (x.e) out += (out && !/[\s(]$/.test(out) ? " " : "") + x.e[0]; else if (PUNC[x.w]) out += PUNC[x.w]; else out += x.w; });
+  out = out.replace(/\s+/g, " ").trim();
+  return out;
+}
+/* Số đếm chữ Hán → "số N" (一百 → số 100). */
+function hzNumber(w) {
+  var D = { "零": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9 }, U = { "十": 10, "百": 100, "千": 1000, "万": 10000 };
+  if (!/^[零一二两三四五六七八九十百千万]+$/.test(w)) return null;
+  var total = 0, sec = 0, num = 0;
+  Array.from(w).forEach(function (c) { if (c in D) num = D[c]; else if (c === "万") { total += (sec + num || 1) * 10000; sec = 0; num = 0; } else { sec += (num || 1) * U[c]; num = 0; } });
+  return total + sec + num;
+}
+var PY_ONLY = /^[a-zA-Z'’\sāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü\d]+$/;
+/* Có phải pinyin không: mỗi chữ phải ghép được từ các âm tiết pinyin hợp lệ (để "bánh kem" không bị nhầm là pinyin). */
+var PY_SYL = /^(?:(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?(?:iang|iong|uang|ang|eng|ing|ong|ian|iao|uai|uan|van|ai|ei|ao|ou|an|en|in|un|vn|ia|ie|iu|ua|uo|ui|ve|ue|er|a|o|e|i|u|v)r?)+$/;
+function isPinyin(t) {
+  var plain = t.toLowerCase().normalize("NFD").replace(/ü/g, "v").replace(/[̀-ͯ]/g, "").replace(/ü/g, "v");
+  var toks = plain.split(/[\s'’]+/).filter(Boolean);
+  return toks.length > 0 && toks.every(function (x) { return PY_SYL.test(x.replace(/[1-5]$/, "")); });
+}
+async function fillVocabLine(line) {
+  var raw = line.replace(/^\s*\d+[.)]\s*/, "").trim(), m = /^([㐀-鿿豈-﫿（）()？?！!，,。…·～~]+(?:\s*[㐀-鿿豈-﫿（）()？?！!，,。…·～~]+)*)(\s*[-–—:：]\s*|\s+|$)(.*)$/.exec(raw);
+  if (!m || !HZ.test(m[1])) return { line: line, done: false };
+  var hz = m[1].replace(/\s+/g, ""), sep = m[2].trim(), rest = m[3].trim(), py = "", mean = "";
+  if (sep) mean = rest;
+  else {
+    var c = /^(.*?)\s*[:：–—]\s*(.*)$/.exec(rest) || /^(.*?)\s+-\s+(.*)$/.exec(rest);
+    if (c && (isPinyin(c[1]) || !c[1])) { py = c[1].trim(); mean = c[2].trim(); }
+    else if (rest && isPinyin(rest)) py = rest;
+    else mean = rest;
+  }
+  if (py && mean) return { line: hz + " " + py + ": " + mean, done: false };
+  var e = await dictGet(hz), changed = false;
+  if (!py) { py = e ? e[0] : await pinyinOf(hz); changed = !!py; }
+  if (!mean) { var n = hzNumber(hz); mean = n != null ? "số " + n : (e ? e[1] : ""); if (mean) changed = true; }
+  return { line: hz + (py ? " " + py : "") + (mean ? ": " + mean : ""), done: changed, miss: !mean ? hz : "" };
+}
+async function fillVocab(text) {
+  var lines = text.split(/\r?\n/), filled = 0, miss = [];
+  for (var i = 0; i < lines.length; i++) { if (!lines[i].trim()) continue; var r = await fillVocabLine(lines[i]); if (r.done) filled++; if (r.done || r.line !== lines[i] && r.line.indexOf(":") > 0) lines[i] = r.line; if (r.miss) miss.push(r.miss); }
+  return { text: lines.join("\n"), filled: filled, miss: miss };
+}
+/* Nút ⋯ cạnh tên học viên ở phần điểm danh: bớt khỏi lớp, ngừng học, xóa hẳn. */
+function hvMenu(h, cid, date) {
+  var nRev = state.reviews.filter(function (r) { return r.studentId === h.id; }).length, d = toDate(date || ymd(new Date())), dm = pad(d.getDate()) + "/" + pad(d.getMonth() + 1);
+  function b(act, label, cls) { var key = act + ":" + h.id, on = state.hvArmed === key; return '<button type="button" class="' + (cls || "") + (on ? " armed" : "") + '" data-hvact="' + act + '" data-sid="' + esc(h.id) + '">' + (on ? "Bấm lần nữa để " + label.charAt(0).toLowerCase() + label.slice(1) : label) + "</button>"; }
+  var open = state.hvMenuOpen === h.id ? " open" : "";
+  return '<details class="hv-more"' + open + ' data-hvm="' + esc(h.id) + '"><summary aria-label="Thao tác với ' + esc(titleName(h.name)) + '">⋯</summary><div class="hv-menu">' +
+    b("out", "Bớt khỏi lớp này") + '<div class="sub">Em vẫn còn trong danh sách học viên và các lớp khác.</div>' +
+    b("stop", "Ngừng học từ " + dm) + '<div class="sub">Ẩn khỏi điểm danh, sĩ số từ ngày này; lịch sử vẫn giữ.</div>' +
+    b("del", "Xóa hẳn học viên", "danger") + '<div class="sub">' + (nRev ? "Mất luôn " + nRev + " buổi nhận xét đã lưu." : "Chưa có nhận xét nào.") + "</div></div></details>";
+}
+$("attList").addEventListener("toggle", function (e) { var d = e.target; if (!d.dataset || !d.dataset.hvm) return; if (d.open) { state.hvMenuOpen = d.dataset.hvm; document.querySelectorAll("#attList details.hv-more[open]").forEach(function (x) { if (x !== d) x.open = false; }); } else if (state.hvMenuOpen === d.dataset.hvm) { state.hvMenuOpen = null; state.hvArmed = null; } }, true);
+document.addEventListener("click", function (e) { if (state.hvMenuOpen && !e.target.closest(".hv-more")) { state.hvMenuOpen = null; state.hvArmed = null; document.querySelectorAll("#attList details.hv-more[open]").forEach(function (x) { x.open = false; }); } });
+$("attList").addEventListener("click", async function (e) {
+  var bt = e.target.closest("[data-hvact]"); if (!bt) return;
+  var act = bt.dataset.hvact, sid = bt.dataset.sid, key = act + ":" + sid, cid = $("rClass").value, date = $("rDate").value || ymd(new Date());
+  var h = state.students.filter(function (x) { return x.id === sid; })[0]; if (!h) return;
+  if (state.hvArmed !== key) { state.hvArmed = key; state.hvMenuOpen = sid; renderReview(); return; }
+  state.hvArmed = null; state.hvMenuOpen = null;
+  var name = titleName(h.name);
+  try {
+    if (act === "out") { var ids = (h.classIds || []).filter(function (x) { return x !== cid; }); h.classIds = ids; renderReview(); await db.doc("students/" + sid).update({ classIds: ids }); $("rStatus").textContent = "Đã bớt " + name + " khỏi lớp."; }
+    if (act === "stop") { h.stopDate = date; renderReview(); render(); await db.doc("students/" + sid).update({ stopDate: date }); $("rStatus").textContent = name + " ngừng học từ " + ddmm(date) + ". Muốn cho học lại: vào danh sách học viên, bấm \"Học lại\"."; }
+    if (act === "del") {
+      var revs = state.reviews.filter(function (r) { return r.studentId === sid; });
+      state.students = state.students.filter(function (x) { return x.id !== sid; }); renderReview(); render();
+      await db.doc("students/" + sid).delete();
+      for (var i = 0; i < revs.length; i++) await db.doc("reviews/" + revs[i].id).delete();
+      $("rStatus").textContent = "Đã xóa hẳn " + name + ".";
+    }
+  } catch (x) { saveFail(); }
+});
+$("studentList").addEventListener("click", async function (e) {
+  var b = e.target.closest("[data-hvback]"); if (!b) return;
+  var h = state.students.filter(function (x) { return x.id === b.dataset.hvback; })[0]; if (!h) return;
+  delete h.stopDate; render(); renderReview();
+  try { await db.doc("students/" + h.id).update({ stopDate: null }); } catch (x) { saveFail(); }
+});
 /* Thêm học viên vào lớp ngay ở phần điểm danh; nút tắt thêm lớp, thêm học viên. */
 function fillAddHv(cid, people) {
   var inIds = people.map(function (h) { return h.id; });
@@ -2715,7 +2845,7 @@ function repClassStats(c, from, to) {
   rs.forEach(function (r) { if (o.att[r.dd] !== undefined) { o.att[r.dd]++; days[r.date] = 1; } if (r.dd === "co" || r.dd === "muon") { if (r.hw) { o.hwN++; if (r.hw === "du") o.hwDu++; } } });
   o.marked = o.held.filter(function (d) { return days[d]; }).length;
   o.reviews = rs;
-  o.size = studentsOf(c.id).length || (c.student ? 1 : 0);
+  o.size = studentsOf(c.id, to).length || (c.student ? 1 : 0);
   return o;
 }
 function repKynaStats(from, to) {
