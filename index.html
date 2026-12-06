@@ -217,6 +217,12 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
 .pdsec { margin: 0 0 14px; }
 .pdsec h4 { margin: 0 0 4px; font-size: 13px; color: var(--accent); text-transform: uppercase; letter-spacing: .03em; }
 .pdsec div { white-space: pre-wrap; line-height: 1.55; font-size: 14px; }
+.lp-tools { margin: 0 0 10px; flex-wrap: wrap; }
+.lp-note { margin: 0 0 10px; }
+.lp-mark { font-size: 11px; font-weight: 600; color: #c0702a; text-transform: none; letter-spacing: 0; margin-left: 4px; }
+.lp-conflict { border: 1px solid #e6b96a; background: #fff6e2; color: #5b4310; border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; font-size: 13.5px; }
+.lp-conflict .actions { margin-top: 6px; }
+.pdsec textarea.lp-ta { width: 100%; min-height: 60px; font-size: 14px; line-height: 1.5; resize: vertical; }
 .pdnav { display: flex; gap: 8px; margin-top: 6px; }
 .bar { height: 7px; border-radius: 4px; background: var(--accent-soft); overflow: hidden; margin: 6px 0 4px; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
@@ -307,6 +313,7 @@ body.hs-open { overflow: hidden; }
 .hs-ln b { font-weight: 600; color: var(--muted); font-size: 12px; padding-top: 1px; }
 .hs-lesson summary { cursor: pointer; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 .hs-lesson .hs-ln { margin-top: 3px; }
+.hs-plan { white-space: pre-wrap; }
 .link.hs-name { font: inherit; font-weight: inherit; color: inherit; text-decoration: none; padding: 0; text-align: left; }
 .link.hs-name:hover { text-decoration: underline; }
 .hs-print-text { display: none; }
@@ -893,7 +900,7 @@ var QUOTES = [
   ["有志者事竟成", "Yǒu zhì zhě shì jìng chéng", "Có chí thì nên."],
   ["活到老，学到老", "Huó dào lǎo, xué dào lǎo", "Còn sống là còn học."]
 ];
-var state = { lessons: [], classes: [], tasks: [], notes: [], settings: [], students: [], reviews: [], sessions: [], prompts: {}, planWeek: 1, tab: "tasks", armed: null, filter: "all", cat: "", day: null, editing: null, pg: null };
+var state = { lpedits: [], lessons: [], classes: [], tasks: [], notes: [], settings: [], students: [], reviews: [], sessions: [], prompts: {}, planWeek: 1, tab: "tasks", armed: null, filter: "all", cat: "", day: null, editing: null, pg: null };
 var db = null, fired = {}, audio = null;
 var SB_URL = "https://krirwvhilivfgxomocvy.supabase.co", SB_KEY = "sb_publishable_g2CsAuq3K6dD6JkAV0k9_w_uZd-sr6O", VAPID_PUBLIC = "BPOSjzjRfw7cMrlRrRvbcSilfAeyS-yqBk9BiWXTNqT0z09iuX-jAuIrddJ4k1Cn5Woar-wBqa8G5qHv_kfw64c";
 
@@ -1661,7 +1668,7 @@ $("csvBtn").addEventListener("click", function () {
 });
 $("backupBtn").addEventListener("click", function () {
   var strip = function (r) { return r; };
-  saveFile("vicky-sao-luu.json", JSON.stringify({ app: "vicky-assistant", savedAt: new Date().toISOString(), lessons: state.lessons.map(strip), classes: state.classes, tasks: state.tasks, notes: state.notes, students: state.students, reviews: state.reviews, sessions: state.sessions }, null, 1), "Đã tải bản sao lưu.");
+  saveFile("vicky-sao-luu.json", JSON.stringify({ app: "vicky-assistant", savedAt: new Date().toISOString(), lessons: state.lessons.map(strip), classes: state.classes, tasks: state.tasks, notes: state.notes, students: state.students, reviews: state.reviews, sessions: state.sessions, lpedits: state.lpedits }, null, 1), "Đã tải bản sao lưu.");
 });
 $("restoreFile").addEventListener("change", async function (e) {
   var file = e.target.files[0];
@@ -1670,7 +1677,7 @@ $("restoreFile").addEventListener("change", async function (e) {
   try {
     var data = JSON.parse(await file.text()), count = 0;
     if (data.app !== "vicky-assistant") { setTool("Tệp này không phải bản sao lưu của Vicky Assistant. Hãy gửi tệp cho Claude để chuyển đổi.", true); return; }
-    var names = ["lessons", "classes", "tasks", "notes", "students", "reviews", "sessions"];
+    var names = ["lessons", "classes", "tasks", "notes", "students", "reviews", "sessions", "lpedits"];
     for (var n = 0; n < names.length; n++) {
       var rows = data[names[n]] || [];
       for (var r = 0; r < rows.length; r++) {
@@ -1769,6 +1776,27 @@ function planRow(doc, n) {
   if (ci >= 0) for (var r = 0; r < rows.length; r++) if (Number(rows[r][ci]) === n) return rows[r];
   return rows[n - 1] || null;
 }
+/* Giáo án sửa trong app (06/12/2026): lưu ở collection "lpedits", id = mãLớp_sốBuổi.
+   fields = các mục chị đã sửa, base = nội dung Google Sheet lúc sửa (để biết Sheet có bản mới).
+   Mục nào sửa thì dùng bản sửa; mục khác vẫn tự theo Google Sheet. Google Sheet không bị đổi. */
+function lpEdit(cid, n) { return (state.lpedits || []).filter(function (x) { return x.id === cid + "_" + n; })[0] || null; }
+function cellText(v) { return String(v == null ? "" : v).replace(/\r\n/g, "\n").trim(); }
+function lpHeaders(doc) { return ((doc && doc.headers) || []).map(function (h) { return String(h == null ? "" : h).trim(); }); }
+function editedRow(c, doc, n) {
+  var row = doc ? planRow(doc, n) : null, e = c ? lpEdit(c.id, n) : null;
+  if (!row || !e || !e.fields) return row;
+  var hs = lpHeaders(doc), out = row.slice();
+  Object.keys(e.fields).forEach(function (hd) { var k = hs.indexOf(hd); if (k >= 0) out[k] = e.fields[hd]; });
+  return out;
+}
+function lpConflicts(doc, row, e) {
+  if (!e || !e.fields || !row) return [];
+  var hs = lpHeaders(doc);
+  return Object.keys(e.fields).filter(function (hd) { var k = hs.indexOf(hd); return k >= 0 && e.base && (hd in e.base) && cellText(row[k]) !== cellText(e.base[hd]); });
+}
+function lpEditable(doc) { return lpHeaders(doc).map(function (hd, k) { return { hd: hd, k: k }; }).filter(function (x) { return x.hd && !LP_SKIP.test(x.hd); }); }
+function lpName(hd) { return LP_NAMES[String(hd).toLowerCase()] || hd || "Tài liệu"; }
+function lpField(c, doc, n, key) { var row = editedRow(c, doc, n), k = lpHeaders(doc).map(function (h) { return h.toLowerCase(); }).indexOf(key); return row && k >= 0 ? cellText(row[k]) : ""; }
 function linkText(t) {
   return String(t).split(/(https?:\/\/[^\s]+)/).map(function (part, i) {
     return i % 2 ? '<a href="' + esc(part) + '" target="_blank" rel="noopener">Mở link</a>' : esc(part);
@@ -1785,28 +1813,94 @@ async function showPlan(classId, n) {
   $("pdBody").innerHTML = '<p class="hint">Đang tải giáo án…</p>';
   if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
   try {
-    var doc = await loadPlanDoc(key), row = doc && planRow(doc, n);
-    if (!row) {
-      $("pdBody").innerHTML = '<p class="hint">Chưa có giáo án cho buổi này. App đọc tab <b>' + esc(key.replace(/^tp:/, "")) + '</b>; nếu tab chưa có dòng buổi ' + n + ', thêm vào Google Sheets rồi chạy lại hàm layGiaoAn trong script.</p>';
-      return;
-    }
-    var html = "";
-    var hs = doc.headers || [];
-    row.forEach(function (v, k) {
-      var hd = String(hs[k] == null ? "" : hs[k]).trim();
-      if (!v || !String(v).trim()) return;
-      if (hd && LP_SKIP.test(hd)) return;
-      if (!hd && !/https?:\/\//.test(String(v))) return;
-      var name = LP_NAMES[hd.toLowerCase()] || hd || "Tài liệu";
-      html += '<section class="pdsec"><h4>' + esc(name) + '</h4><div>' + linkText(v) + "</div></section>";
-    });
-    $("pdBody").innerHTML = html || '<p class="hint">Dòng giáo án của buổi này còn trống.</p>';
-    if (doc.updatedAt) $("pdBody").innerHTML += '<p class="hint">Cập nhật từ Google Sheets lúc ' + esc(new Date(doc.updatedAt).toLocaleString("vi-VN")) + ".</p>";
-    if (safeUrl(c.planUrl)) $("pdBody").innerHTML += '<p class="hint"><a href="' + esc(c.planUrl) + '" target="_blank" rel="noopener">Mở bản gốc trên Google Sheets</a></p>';
+    var doc = await loadPlanDoc(key);
+    if (!LP_CUR || LP_CUR.id !== classId || LP_CUR.n !== n) return;
+    LP_CUR.doc = doc; LP_CUR.key = key; LP_CUR.mode = "view";
+    renderPlanBody();
   } catch (e) {
     $("pdBody").innerHTML = '<p class="hint">Không tải được giáo án: ' + esc(e.message || e) + "</p>";
   }
 }
+function renderPlanBody() {
+  var P = LP_CUR; if (!P) return;
+  var c = state.classes.filter(function (x) { return x.id === P.id; })[0], doc = P.doc, n = P.n, row = doc && planRow(doc, n);
+  if (!c) return;
+  if (!row) {
+    $("pdBody").innerHTML = '<p class="hint">Chưa có giáo án cho buổi này. App đọc tab <b>' + esc(String(P.key || "").replace(/^tp:/, "")) + '</b>; nếu tab chưa có dòng buổi ' + n + ', thêm vào Google Sheets rồi chạy lại hàm layGiaoAn trong script.</p>';
+    return;
+  }
+  var e = lpEdit(c.id, n), hs = lpHeaders(doc), html = "";
+  if (P.mode === "edit") {
+    var cur = editedRow(c, doc, n);
+    html += '<p class="hint" style="margin-top:0">Sửa trực tiếp rồi bấm Lưu. Bản sửa chỉ lưu trong app, Google Sheet giữ nguyên.</p>';
+    lpEditable(doc).forEach(function (x) {
+      html += '<section class="pdsec"><h4><label for="lpf-' + x.k + '">' + esc(lpName(x.hd)) + '</label></h4><textarea class="grow lp-ta" id="lpf-' + x.k + '" data-lph="' + esc(x.hd) + '">' + esc(cellText(cur[x.k])) + "</textarea></section>";
+    });
+    html += '<div class="actions lp-tools"><button class="btn" type="button" data-lpact="save">Lưu giáo án</button><button class="btn quiet" type="button" data-lpact="cancel">Hủy</button></div>';
+    $("pdBody").innerHTML = html;
+    $("pdBody").querySelectorAll("textarea.lp-ta").forEach(growBox);
+    var first = $("pdBody").querySelector("textarea"); if (first) first.focus();
+    return;
+  }
+  var orig = P.mode === "orig", shown = orig ? row : editedRow(c, doc, n), edited = e && e.fields ? e.fields : {};
+  html += '<div class="actions lp-tools">' + (orig ? "" : '<button class="btn sm" type="button" data-lpact="edit">Sửa giáo án</button>') +
+    (e ? '<button class="btn quiet sm" type="button" data-lpact="' + (orig ? "view" : "orig") + '">' + (orig ? "Xem bản đã sửa" : "Xem bản Google Sheet") + '</button><button class="btn quiet sm" type="button" data-lpact="reset">Bỏ bản sửa</button>' : "") + "</div>";
+  if (e && !orig) {
+    html += '<p class="hint lp-note">Đã sửa trong app lúc ' + esc(e.at ? new Date(e.at).toLocaleString("vi-VN") : "") + ". Mục có dấu ✎ là mục chị đã sửa; các mục khác vẫn theo Google Sheet.</p>";
+    lpConflicts(doc, row, e).forEach(function (hd) {
+      html += '<div class="lp-conflict"><b>Google Sheet có bản mới ở mục ' + esc(lpName(hd)) + '.</b> Chị muốn giữ bản của mình hay lấy bản mới?<div class="actions"><button class="btn quiet sm" type="button" data-lpact="keep" data-lph="' + esc(hd) + '">Giữ bản của tôi</button><button class="btn quiet sm" type="button" data-lpact="take" data-lph="' + esc(hd) + '">Lấy bản mới từ Sheet</button></div></div>';
+    });
+  }
+  if (orig) html += '<p class="hint lp-note">Đang xem bản gốc trên Google Sheet.</p>';
+  shown.forEach(function (v, k) {
+    var hd = String(hs[k] == null ? "" : hs[k]).trim();
+    if (!v || !String(v).trim()) return;
+    if (hd && LP_SKIP.test(hd)) return;
+    if (!hd && !/https?:\/\//.test(String(v))) return;
+    html += '<section class="pdsec"><h4>' + esc(lpName(hd)) + (!orig && hd && (hd in edited) ? ' <span class="lp-mark" title="Đã sửa trong app">✎ đã sửa</span>' : "") + '</h4><div>' + linkText(v) + "</div></section>";
+  });
+  if (!shown.some(function (v) { return v && String(v).trim(); })) html += '<p class="hint">Dòng giáo án của buổi này còn trống.</p>';
+  if (doc.updatedAt) html += '<p class="hint">Cập nhật từ Google Sheets lúc ' + esc(new Date(doc.updatedAt).toLocaleString("vi-VN")) + ".</p>";
+  if (safeUrl(c.planUrl)) html += '<p class="hint"><a href="' + esc(c.planUrl) + '" target="_blank" rel="noopener">Mở bản gốc trên Google Sheets</a></p>';
+  $("pdBody").innerHTML = html;
+}
+function lpRefresh() { if (LP_CUR && LP_CUR.doc && LP_CUR.mode !== "edit" && $("planDlg").open) renderPlanBody(); if (!$("hsPage").hidden && typeof renderProfile === "function") renderProfile(); if (!state.reviewTyping && !state.reviewEdited) renderReview(); }
+async function lpSave(fields, base) {
+  var P = LP_CUR, id = P.id + "_" + P.n;
+  if (!db) { saveFail(); return; }
+  if (!Object.keys(fields).length) await db.doc("lpedits/" + id).delete();
+  else await db.doc("lpedits/" + id).set({ classId: P.id, n: P.n, fields: fields, base: base, at: new Date().toISOString() });
+}
+$("pdBody").addEventListener("input", function (e) { if (e.target.classList.contains("lp-ta")) growBox(e.target); });
+$("pdBody").addEventListener("click", async function (ev) {
+  var b = ev.target.closest("[data-lpact]"), P = LP_CUR; if (!b || !P || !P.doc) return;
+  var act = b.dataset.lpact, row = planRow(P.doc, P.n), hs = lpHeaders(P.doc), e = lpEdit(P.id, P.n);
+  function sheetOf(hd) { var k = hs.indexOf(hd); return k >= 0 && row ? cellText(row[k]) : ""; }
+  try {
+    if (act === "edit" || act === "orig" || act === "view") { P.mode = act; renderPlanBody(); return; }
+    if (act === "cancel") { P.mode = "view"; renderPlanBody(); return; }
+    if (act === "save") {
+      var fields = {}, base = {};
+      $("pdBody").querySelectorAll("textarea[data-lph]").forEach(function (t) {
+        var hd = t.dataset.lph, v = cellText(t.value), sv = sheetOf(hd);
+        if (v !== sv) { fields[hd] = v; base[hd] = sv; }
+      });
+      b.disabled = true; b.textContent = "Đang lưu…";
+      await lpSave(fields, base);
+      P.mode = "view"; AUTO = {}; renderPlanBody(); setSync(Object.keys(fields).length ? "Đã lưu giáo án đã sửa." : "Không có gì khác bản Google Sheet, giữ nguyên bản gốc.");
+      return;
+    }
+    if (act === "reset") {
+      if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Bấm lần nữa để bỏ bản sửa"; return; }
+      await lpSave({}, {}); P.mode = "view"; AUTO = {}; renderPlanBody(); setSync("Đã quay về bản Google Sheet."); return;
+    }
+    if ((act === "keep" || act === "take") && e) {
+      var hd = b.dataset.lph, f = Object.assign({}, e.fields), bs = Object.assign({}, e.base || {});
+      if (act === "keep") bs[hd] = sheetOf(hd); else { delete f[hd]; delete bs[hd]; }
+      await lpSave(f, bs); AUTO = {}; renderPlanBody(); return;
+    }
+  } catch (x) { saveFail(); renderPlanBody(); }
+});
 $("pdClose").addEventListener("click", function () { $("planDlg").close ? $("planDlg").close() : $("planDlg").removeAttribute("open"); });
 $("pdPrev").addEventListener("click", function () { if (LP_CUR) showPlan(LP_CUR.id, LP_CUR.n - 1); });
 $("pdNext").addEventListener("click", function () { if (LP_CUR) showPlan(LP_CUR.id, LP_CUR.n + 1); });
@@ -1871,9 +1965,9 @@ function ensureAuto(c, n) {
     var out = { vocab: [], pattern: [] };
     if (doc) {
       var hs = (doc.headers || []).map(function (h) { return String(h || "").trim().toLowerCase(); }), ci = hs.indexOf("noidungbaihoc"), ti = hs.indexOf("tenbaihoc");
-      var row = planRow(doc, n), name = row && ti >= 0 ? row[ti] : null;
+      var row = editedRow(c, doc, n), name = row && ti >= 0 ? row[ti] : null;
       for (var back = 0; back < 4 && row && ci >= 0; back++) {
-        var r = planRow(doc, n - back);
+        var r = editedRow(c, doc, n - back);
         if (!r || (back && ti >= 0 && r[ti] !== name)) break;
         var got = parsePlanContent(r[ci]);
         if (!out.pattern.length) out.pattern = got.pattern;
@@ -2104,7 +2198,7 @@ function historyText(h, o) {
   return L.join("\n");
 }
 /* ===== Hồ sơ học viên: trang riêng toàn màn hình (06/12/2026) ===== */
-var HS = { sid: "", range: "all", from: "", to: "", cid: "" };
+var HS = { sid: "", range: "all", from: "", to: "", cid: "" }, HS_LP = {};
 function hsStudent() { return state.students.filter(function (x) { return x.id === HS.sid; })[0]; }
 function hsFullDate(d) { var x = toDate(d); return pad(x.getDate()) + "/" + pad(x.getMonth() + 1) + "/" + x.getFullYear(); }
 function hsDay(d) { var x = toDate(d); return WD_SHORT[x.getDay()] + ", " + pad(x.getDate()) + "/" + pad(x.getMonth() + 1); }
@@ -2125,7 +2219,12 @@ function hsAttend(r) { var a = ATTEND[r.dd]; return a ? '<span class="pill" styl
 function hsLesson(r) {
   var c = hsClass(r.classId), v = c ? vocabOf(c, r.date) : String(sessionOf(r.classId, r.date).vocab || "").split(/\r?\n/).filter(Boolean);
   var p = c ? patternOf(c, r.date) : String(sessionOf(r.classId, r.date).pattern || "");
-  return { vocab: v.map(function (x) { return x.trim(); }).filter(Boolean), pattern: String(p || "").trim(), hwGiven: String(sessionOf(r.classId, r.date).hwGiven || "").trim() };
+  var plan = "", key = c && lpKey(c);
+  if (key) {
+    if (key in LP_CACHE) { var doc = LP_CACHE[key], n = sessionAt(c, r.date); if (doc && n) { var tb = lpField(c, doc, n, "tenbaihoc"), nd = lpField(c, doc, n, "noidungbaihoc"); plan = [tb, nd].filter(Boolean).join("\n"); } }
+    else if (!HS_LP[key] && typeof sb !== "undefined" && sb) { HS_LP[key] = 1; loadPlanDoc(key).then(function () { if (!$("hsPage").hidden) renderProfile(); }).catch(function () {}); }
+  }
+  return { vocab: v.map(function (x) { return x.trim(); }).filter(Boolean), pattern: String(p || "").trim(), hwGiven: String(sessionOf(r.classId, r.date).hwGiven || "").trim(), plan: plan };
 }
 /* Mọi thông tin của một buổi, dạng [nhãn, nội dung chữ]. Dùng chung cho trang, ảnh và Excel. */
 function hsSessionInfo(r) {
@@ -2144,7 +2243,7 @@ function hsSessionInfo(r) {
     onDone: (Array.isArray(r.onDone) ? r.onDone : []).map(vocabHead).join(", "),
     extra: (Array.isArray(r.extra) ? r.extra : []).filter(function (k) { return EXTRA_LABEL[k]; }).map(function (k) { return EXTRA_LABEL[k]; }).join(", "),
     note: [r.hwNote, r.note].filter(Boolean).join(" · "),
-    vocab: L.vocab.map(vocabHead).join(", "), vocabFull: L.vocab.map(vocabFmt).join("; "), pattern: L.pattern.replace(/\s*\n\s*/g, " / "), hwGiven: L.hwGiven.replace(/\s*\n\s*/g, " / ")
+    vocab: L.vocab.map(vocabHead).join(", "), vocabFull: L.vocab.map(vocabFmt).join("; "), pattern: L.pattern.replace(/\s*\n\s*/g, " / "), hwGiven: L.hwGiven.replace(/\s*\n\s*/g, " / "), plan: L.plan
   };
   x.cmt = off ? (x.note || "") : [x.ov ? "Đánh giá: " + x.ov : "", x.att, x.extra, x.err ? "Lỗi: " + x.err : "", x.on ? "Cần ôn: " + x.on : "", x.note].filter(Boolean).join(". ");
   return x;
@@ -2179,7 +2278,7 @@ function hsSessionHtml(r) {
     line("Sách vở", [x.sach, x.ghi].filter(Boolean).join(" · ")) +
     line("Thái độ", [x.att, x.extra].filter(Boolean).join(", ")) +
     line("Kiến thức", x.kt) + line("Lỗi", x.err) + line("Cần ôn", x.on) + line("Đã nhớ", x.onDone) + line("Ghi chú", x.note);
-  var les = (x.vocabFull || x.pattern || x.hwGiven) ? '<details class="hs-lesson"><summary>Bài học hôm đó</summary>' + line("Từ vựng", x.vocabFull) + line("Mẫu câu", x.pattern) + line("BTVN giao", x.hwGiven) + "</details>" : "";
+  var les = (x.vocabFull || x.pattern || x.hwGiven || x.plan) ? '<details class="hs-lesson"><summary>Bài học hôm đó</summary>' + line("Từ vựng", x.vocabFull) + line("Mẫu câu", x.pattern) + line("BTVN giao", x.hwGiven) + (x.plan ? '<div class="hs-ln"><b>Giáo án</b><span class="hs-plan">' + esc(x.plan) + "</span></div>" : "") + "</details>" : "";
   return '<div class="hs-ses' + (x.off ? " off" : "") + '">' + top + body + les + "</div>";
 }
 function renderProfile() {
@@ -2364,9 +2463,9 @@ async function buildProfileXlsx() {
   r++;
   put("Nhận xét tổng kết", ($("hsText") ? $("hsText").value : historyText(h, o)));
   ws.getRow(r - 1).height = Math.max(60, String(ws.getCell(r - 1, 2).value).split("\n").length * 30);
-  var head = ["Ngày", "Lớp", "Chuyên cần", "Đánh giá chung", "BTVN", "Chép từ", "Clip", "Điểm BTVN", "Điểm KT", "Chất lượng bài", "Sách vở", "Ghi chép", "Thái độ", "Kiến thức", "Lỗi", "Từ cần ôn", "Đã nhớ", "Ghi chú", "Từ vựng bài học", "Mẫu câu", "BTVN giao"];
-  var keys = ["date", "cls", "dd", "ov", "hw", "chep", "clip", "hwScore", "score", "hwq", "sach", "ghi", "att", "kt", "err", "on", "onDone", "note", "vocabFull", "pattern", "hwGiven"];
-  var widths = [11, 16, 14, 13, 13, 15, 14, 10, 10, 28, 14, 14, 26, 30, 30, 22, 18, 26, 40, 30, 26];
+  var head = ["Ngày", "Lớp", "Chuyên cần", "Đánh giá chung", "BTVN", "Chép từ", "Clip", "Điểm BTVN", "Điểm KT", "Chất lượng bài", "Sách vở", "Ghi chép", "Thái độ", "Kiến thức", "Lỗi", "Từ cần ôn", "Đã nhớ", "Ghi chú", "Từ vựng bài học", "Mẫu câu", "BTVN giao", "Giáo án"];
+  var keys = ["date", "cls", "dd", "ov", "hw", "chep", "clip", "hwScore", "score", "hwq", "sach", "ghi", "att", "kt", "err", "on", "onDone", "note", "vocabFull", "pattern", "hwGiven", "plan"];
+  var widths = [11, 16, 14, 13, 13, 15, 14, 10, 10, 28, 14, 14, 26, 30, 30, 22, 18, 26, 40, 30, 26, 60];
   var w2 = wb.addWorksheet("Từng buổi", { views: [{ state: "frozen", ySplit: 1, xSplit: 1 }] }); w2.columns = widths.map(function (w) { return { width: w }; });
   head.forEach(function (t, i) { var c = w2.getCell(1, i + 1); c.value = t; c.font = { name: FONT, size: 11, bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3F7A2B" } }; c.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; c.border = bd; });
   w2.getRow(1).height = 30;
@@ -2918,11 +3017,12 @@ function startApp() {
   var load = $("loadStatus");
   var timer = setTimeout(function () { load.textContent = "Chưa tải được dữ liệu. Kiểm tra mạng rồi bấm Tải lại."; load.hidden = false; }, 10000);
   db.doc("settings/prompts").onSnapshot(function (d) { state.prompts = d.exists ? d.data() : {}; render(); });
-  ["lessons", "classes", "tasks", "notes", "settings", "students", "reviews", "sessions"].forEach(function (name) {
+  ["lessons", "classes", "tasks", "notes", "settings", "students", "reviews", "sessions", "lpedits"].forEach(function (name) {
     db.collection(name).onSnapshot(function (snap) {
       state[name] = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
       clearTimeout(timer); load.hidden = true;
       if (name === "settings") state.ready = true;
+      if (name === "lpedits") { AUTO = {}; lpRefresh(); }
       if ((name === "classes" || name === "students" || name === "reviews" || name === "sessions") && !state.reviewEdited) { fillReviewClasses(); renderReview(); }
       render(); renderGmailInfo();
     });
