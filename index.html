@@ -2669,11 +2669,41 @@ async function segmentHz(text) {
   return out;
 }
 var PUNC = { "，": ", ", "。": ". ", "？": "? ", "！": "! ", "、": ", ", "：": ": ", "；": "; ", "（": " (", "）": ") ", "…": "… " };
+/* Thanh điệu của một âm tiết có dấu: 1–4, không dấu là 5 (thanh nhẹ). */
+function toneOf(syl) { var m = /[āēīōūǖ]|([áéíóúǘ])|([ǎěǐǒǔǚ])|([àèìòùǜ])/.exec(syl || ""); return !m ? 5 : m[1] ? 2 : m[2] ? 3 : m[3] ? 4 : 1; }
+/* Biến điệu 一, 不 theo âm tiết đứng sau (thanh 3 + thanh 3 giữ dấu gốc như sách giáo khoa). */
+var HZ_NUM = "零一二两三四五六七八九十百千万亿";
+function sandhi(chars, syls) {
+  for (var i = 0; i < chars.length; i++) {
+    var ch = chars[i], nx = syls[i + 1] && HZ.test(chars[i + 1] || "") ? syls[i + 1] : null, t = nx ? toneOf(nx) : 0;
+    if (ch === "不" && /^bù$/.test(syls[i]) && t === 4) syls[i] = "bú";
+    if (ch === "一" && /^yī$/.test(syls[i]) && nx) {
+      var prev = chars[i - 1] || "", next = chars[i + 1];
+      if (prev === "第" || HZ_NUM.indexOf(prev) >= 0 && prev || "一二三四五六七八九零".indexOf(next) >= 0 || "月号日".indexOf(next) >= 0 && !(chars[i + 2] && HZ.test(chars[i + 2]))) continue;
+      syls[i] = t === 4 || t === 5 ? "yí" : "yì";
+    }
+  }
+}
+function joinSyl(ss) { return ss.reduce(function (a, x, k) { return a + (k && /^[aāáǎàeēéěèoōóǒò]/i.test(x) ? "'" : "") + x; }, ""); }
 async function pinyinOf(text) {
-  var seg = await segmentHz(text), out = "";
-  seg.forEach(function (x, k) { if (x.e) out += (out && !/[\s(]$/.test(out) ? " " : "") + x.e[0]; else if (PUNC[x.w]) out += PUNC[x.w]; else out += x.w; });
-  out = out.replace(/\s+/g, " ").trim();
-  return out;
+  var seg = await segmentHz(text), chars = [], syls = [], wordOf = [];
+  seg.forEach(function (x, wi) {
+    var cs = Array.from(x.w), ps = x.e ? x.e[0].split(" ") : [];
+    if (/^(星期|礼拜|周)[一二三四五六日天]$|^[一二三四五六七八九十]+月$/.test(x.w)) ps = ps.map(function (y) { return y.toLowerCase(); });
+    if (x.w === "儿" && syls.length && syls[syls.length - 1] != null && HZ.test(chars[chars.length - 1] || "")) { syls[syls.length - 1] += "r"; return; }
+    if (x.e && ps.length !== cs.length) { cs = [x.w]; ps = [ps.join("")]; }
+    cs.forEach(function (c, k) { chars.push(c); syls.push(x.e ? ps[k] : null); wordOf.push(wi); });
+  });
+  sandhi(chars, syls);
+  var out = "", cur = [], curW = -1;
+  function flush() { if (cur.length) { out += (out && !/[\s(]$/.test(out) ? " " : "") + joinSyl(cur); cur = []; } }
+  chars.forEach(function (c, i) {
+    if (syls[i] == null) { flush(); out += PUNC[c] || c; curW = -1; return; }
+    if (wordOf[i] !== curW) { flush(); curW = wordOf[i]; }
+    cur.push(syls[i]);
+  });
+  flush();
+  return out.replace(/\s+/g, " ").trim();
 }
 /* Số đếm chữ Hán → "số N" (一百 → số 100). */
 function hzNumber(w) {
@@ -2704,7 +2734,7 @@ async function fillVocabLine(line) {
   }
   if (py && mean) return { line: hz + " " + py + ": " + mean, done: false };
   var e = await dictGet(hz), changed = false;
-  if (!py) { py = e ? e[0] : await pinyinOf(hz); changed = !!py; }
+  if (!py) { py = await pinyinOf(hz); changed = !!py; }
   if (!mean) { var n = hzNumber(hz); mean = n != null ? "số " + n : (e ? e[1] : ""); if (mean) changed = true; }
   return { line: hz + (py ? " " + py : "") + (mean ? ": " + mean : ""), done: changed, miss: !mean ? hz : "" };
 }
