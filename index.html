@@ -465,6 +465,8 @@ body.hs-open { overflow: hidden; }
 #toasts { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: grid; gap: 8px; justify-items: center; pointer-events: none; padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .toast { pointer-events: auto; box-shadow: 0 8px 24px rgba(40,90,120,.25); background: var(--hero); color: var(--on-hero); border-radius: 10px; padding: 10px 14px; max-width: 480px; width: 100%; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .toast button { background: none; border: 0; color: var(--on-hero); text-decoration: underline; cursor: pointer; font-size: 13px; }
+.hv-count { font-size: .62em; font-weight: 500; color: var(--muted); }
+@media (min-width: 980px) { .hv-jump { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .tab { transition: color .15s, border-color .15s; } }
 /* Điện thoại: tiêu đề gọn một dòng, thanh tab cuộn ngang, nút Chưa xong/Đã xong xuống dưới tên lớp. */
 @media (max-width: 600px) {
@@ -671,7 +673,7 @@ body.hs-open { overflow: hidden; }
   <section class="view colsR" id="view-students" hidden>
     <div class="col">
     <div class="page grow" id="reviewPage">
-      <h2 class="ic ic-chat">Nhận xét nhanh</h2>
+      <div class="head-row"><h2 class="ic ic-chat" style="margin:0">Nhận xét nhanh</h2><button class="btn quiet sm hv-jump" type="button" id="hvJump">Danh sách học viên ↓</button></div>
       <div class="two">
         <label for="rClass">Lớp<select id="rClass"></select></label>
         <label for="rDate">Ngày học<input id="rDate" type="date"></label>
@@ -717,7 +719,8 @@ body.hs-open { overflow: hidden; }
     </div>
     <div class="col">
     <div class="page"><div class="head-row"><h2 class="ic ic-bamboo" style="margin:0">Tiến độ các lớp</h2><button class="btn quiet sm" type="button" data-newclass="1">+ Thêm lớp</button></div><div id="courseList"></div></div>
-    <div class="page grow">
+    <div class="page grow" id="hvListPage">
+      <div class="head-row"><h2 class="ic ic-sprout" style="margin:0">Danh sách học viên <span class="hv-count" id="hvCount"></span></h2></div>
       <details id="studentBox">
         <summary id="studentSummary">Thêm học viên</summary>
         <form class="add" id="studentForm">
@@ -1471,6 +1474,9 @@ function render() {
   var people = buildStudents(state.lessons, state.students, state.classes, now);
   var opts = '<option value="">Không chọn</option>' + people.filter(function (h) { return h.source !== "kyna"; }).map(function (h) { return '<option value="' + esc(h.id) + '">' + esc(h.name) + "</option>"; }).join("");
   if ($("cStudent").innerHTML !== opts) { var keep = $("cStudent").value; $("cStudent").innerHTML = opts; $("cStudent").value = keep; }
+  var hvAll = people.filter(function (h) { return h.source !== "kyna"; }), hvOn = hvAll.filter(function (h) { return !h.stopDate; }).length;
+  $("hvCount").textContent = "(" + hvOn + " đang học" + (hvAll.length > hvOn ? ", " + (hvAll.length - hvOn) + " đã nghỉ" : "") + ")";
+  $("hvJump").textContent = "Danh sách học viên (" + hvAll.length + ") ↓";
   fill("studentList", people.filter(function (h) { return h.source !== "kyna"; }).filter(function (h) { return !q || (String(h.name) + " " + (h.code || "")).toLowerCase().indexOf(q) >= 0; }).map(function (h) {
     var meta = placeChip(h.source === "kyna" ? "kyna" : h.source === "trungtam" ? "center" : "own");
     if (h.level) meta += "<span>" + esc(h.level) + "</span>";
@@ -3001,6 +3007,7 @@ $("studentForm").addEventListener("submit", async function (e) {
     $("studentBox").open = false;
   } catch (x) { saveFail(); }
 });
+$("hvJump").addEventListener("click", function () { $("hvListPage").scrollIntoView({ behavior: "smooth", block: "start" }); });
 $("sSearch").addEventListener("input", function () { state.search = this.value; render(); });
 
 function renderGmailInfo() {
