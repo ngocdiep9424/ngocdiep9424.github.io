@@ -3366,6 +3366,13 @@ function reportData() {
   var st1 = st.filter(function (x) { return x.started; }), en1 = st.filter(function (x) { return x.ended; });
   b1.push(st1.length ? "Lớp khai giảng mới trong " + unit + ": " + st1.map(function (x) { return x.c.name + " (" + ddm(x.started) + ")"; }).join(", ") + "." : "Không có lớp khai giảng mới trong " + unit + ".");
   b1.push(en1.length ? "Lớp kết thúc trong " + unit + ": " + en1.map(function (x) { return x.c.name + " (" + ddm(x.ended) + ")"; }).join(", ") + "." : "Không có lớp kết thúc trong " + unit + ".");
+  var prog = st.map(function (x) {
+    var last = x.held[x.held.length - 1], n = last ? sessionAt(x.c, last) : 0, total = Number(x.c.total) || 0;
+    if (n <= 0) return "";
+    var lab = planLabel(x.c.plan, n);
+    return "   " + x.c.name + ": đã học " + n + (total ? "/" + total : "") + " buổi" + (lab ? ", xong " + lab : "") + ".";
+  }).filter(Boolean);
+  if (prog.length) { b1.push("Tiến độ các lớp (tính đến buổi đã dạy gần nhất):"); b1 = b1.concat(prog); }
   D.sec.push({ n: 1, h: "1. Lớp học, học viên", lines: a1, table: table, after: b1, note: "s1" });
   // 2. Chăm sóc phụ huynh, học viên
   var a2 = [], per = {}, nrev = 0, sids = {};
@@ -3400,6 +3407,10 @@ function reportData() {
     var ms = []; for (var g = Math.max(1, n0); n0 > 0 && g <= n1; g++) { var mm = milestone(g, total, c.plan); if (mm) ms.push(mm.toLowerCase() + " buổi " + g); }
     if (ms.length) t += ", có " + ms.join(", ");
     a7.push(t + ".");
+    ds.forEach(function (d) {
+      var tm = classTime(c, d), n = sessionAt(c, d), lab = n > 0 ? planLabel(c.plan, n) : "";
+      a7.push("   " + dayLabel(toDate(d)) + ", " + tm[0] + "–" + tm[1] + (n > 0 ? " · Buổi " + n + (lab ? ": " + lab : "") : ""));
+    });
   });
   D.sec.push({ n: 7, h: "7. Kế hoạch " + P.nextLabel, lines: a7, note: "s7" });
   var dr = repSetting(P.key) || {};
