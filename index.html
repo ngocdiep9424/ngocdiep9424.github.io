@@ -170,6 +170,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .padd input { flex: 1; min-width: 0; padding: 5px 9px; font-size: 13.5px; }
 .chip.warn { background: var(--danger-soft); color: var(--danger); }
 .chip.hint { background: var(--accent-soft); color: var(--accent); }
+.chip.trial { background: #fde6cf; color: #a4500a; }
+.trial-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; padding: 8px; border-radius: 8px; background: #fff6ec; }
+.trial-pick select { width: auto; min-width: 160px; }
+.hv-group { font-size: 13px; font-weight: 700; color: var(--muted); margin: 12px 0 2px; }
+.hv-group.trial { color: #a4500a; }
 .chip.ex { background: transparent; color: var(--muted); border: 1px dashed var(--muted); line-height: 18px; }
 
 .task { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); }
@@ -664,6 +669,26 @@ body.hs-open { overflow: hidden; }
           <div class="actions"><button class="btn" type="submit" id="cSave">Thêm lớp</button><button class="btn quiet" type="button" id="cCancel" hidden>Hủy sửa</button></div>
         </form>
       </details>
+      <details id="trialBox">
+        <summary id="trialSummary">+ Thêm buổi học thử</summary>
+        <form class="add" id="trialForm">
+          <p class="hint" style="font-size:12px;color:var(--muted);margin:0">Buổi học thử chỉ diễn ra một lần, không lặp lại hằng tuần. Trên lịch có nhãn "Học thử".</p>
+          <label for="tName">Tên học viên học thử<input id="tName" required maxlength="80" placeholder="VD: Nguyễn Minh An"></label>
+          <div class="two">
+            <label for="tDate">Ngày học thử<input id="tDate" type="date" required></label>
+            <label for="tLevel">Trình độ
+              <select id="tLevel"><option value="">Chưa rõ</option><option>YCT 1</option><option>YCT 2</option><option>YCT 3</option><option>YCT 4</option><option>YCT 5</option><option>YCT 6</option><option>HSK 1</option><option>HSK 2</option><option>HSK 3</option><option>HSK 4</option><option>HSK 5</option><option>HSK 6</option><option>Giao tiếp</option></select>
+            </label>
+            <label for="tStart">Bắt đầu<input id="tStart" type="time" required value="19:00"></label>
+            <label for="tEnd">Kết thúc<input id="tEnd" type="time" required value="20:00"></label>
+          </div>
+          <label for="tPlace">Nơi dạy<select id="tPlace"></select></label>
+          <label for="tLink">Link vào lớp (nếu có)<input id="tLink" type="url" placeholder="https://"></label>
+          <label for="trNote">Ghi chú (phụ huynh, số điện thoại, mong muốn…)<textarea id="trNote" maxlength="1000" placeholder="VD: Mẹ bé An, 0912…; muốn học thi YCT 2"></textarea></label>
+          <div class="actions"><button class="btn" type="submit" id="trSave">Thêm buổi học thử</button><button class="btn quiet" type="button" id="trCancel" hidden>Hủy sửa</button></div>
+        </form>
+      </details>
+      <div id="trialAdmin"></div>
       <div id="classAdmin"></div>
     </div>
     <div class="page"><details><summary>Lớp đã qua trong 7 ngày</summary><div id="pastList"></div></details></div>
@@ -704,6 +729,7 @@ body.hs-open { overflow: hidden; }
             <label for="addHvPick">Hoặc chọn học viên đã có<select id="addHvPick"></select></label>
             <div><button class="btn quiet sm" type="button" id="addHvOld">Thêm vào lớp</button></div>
           </div>
+          <label class="check" style="margin-top:6px"><input type="checkbox" id="addHvTrial"> Đang học thử (trên lịch lớp này sẽ hiện nhãn "Học thử")</label>
           <p class="hint" style="font-size:12px;color:var(--muted);margin:4px 0 0">Muốn bớt học viên khỏi lớp: vào danh sách học viên, bấm "Sửa" rồi bỏ tích lớp đó.</p>
         </details>
       </div>
@@ -729,6 +755,7 @@ body.hs-open { overflow: hidden; }
             <label for="sSource">Nguồn<select id="sSource"><option value="rieng">YEYE</option><option value="trungtam">GO</option></select></label>
             <label for="sLevel">Trình độ<input id="sLevel" maxlength="40" placeholder="Ví dụ: HSK 2"></label>
           </div>
+          <label class="check"><input type="checkbox" id="sTrial"> Đang học thử</label>
           <fieldset class="days" id="sClassesBox"><legend>Lớp đang học</legend><div class="filters" id="sClasses"></div></fieldset>
           <label for="sNote">Ghi chú<textarea id="sNote" maxlength="1000" placeholder="Điểm mạnh, điểm cần lưu ý, phụ huynh..."></textarea></label>
           <div class="actions"><button class="btn" type="submit" id="sSave">Thêm học viên</button><button class="btn quiet" type="button" id="sCancel" hidden>Hủy sửa</button></div>
@@ -998,7 +1025,21 @@ function activeLessons(rows) {
 function classDays(c) { return Array.isArray(c.weekdays) && c.weekdays.length ? c.weekdays.map(Number) : [Number(c.weekday)]; }
 /* Giờ học theo từng thứ: lớp có thể có giờ riêng cho một số ngày (c.times = { "6": ["17:00","18:00"] }). */
 function classTime(c, day) { var t = c.times && c.times[String(toDate(day).getDay())]; return t && t[0] ? t : [c.start, c.end]; }
-function occurs(c, d) { return classDays(c).indexOf(d.getDay()) >= 0 && (c.skips || []).indexOf(ymd(d)) < 0; }
+/* Buổi học thử là "lớp" chỉ có một ngày (c.trial, c.once = "YYYY-MM-DD"). */
+function onDay(c, d) { return c.once ? ymd(d) === c.once : classDays(c).indexOf(d.getDay()) >= 0; }
+function occurs(c, d) { return onDay(c, d) && (c.skips || []).indexOf(ymd(d)) < 0; }
+function regularClasses() { return state.classes.filter(function (c) { return !c.trial; }); }
+function rawStudent(id) { return state.students.filter(function (x) { return x.id === id; })[0]; }
+/* Học viên đang học thử trong một lớp thường vào ngày đó. */
+function trialNamesOn(c, day) {
+  if (c.trial) return [];
+  return state.students.filter(function (h) { return h.trial && (h.classIds || []).indexOf(c.id) >= 0 && (!h.trialFrom || day >= h.trialFrom) && !(h.stopDate && day >= h.stopDate); }).map(function (h) { return titleName(h.name); });
+}
+function trialTag(i, short) {
+  if (i.trial) return ' <span class="chip trial">Học thử</span>';
+  if (i.trialNames && i.trialNames.length) return ' <span class="chip trial">Học thử' + (short ? "" : ": " + esc(i.trialNames.join(", "))) + "</span>";
+  return "";
+}
 /* Số thứ tự buổi: đếm các buổi không bị hủy tính từ mốc Vicky nhập. */
 function sessionAt(c, day) {
   if (!c.sessionBase || !c.baseDate) return 0;
@@ -1063,7 +1104,7 @@ function buildStudents(lessons, students, classes, now) {
     Object.keys(map).forEach(function (k) {
       var h = map[k];
       if (!(c.studentId === h.id || (h.classIds || []).indexOf(c.id) >= 0) || h.stopDate) return;
-      if (n) { var st = toDate(n.day + "T" + classTime(c, n.day)[0]); if (!h.next || st < h.next.date) h.next = { date: st, lesson: c.name + (n.session ? " · buổi " + n.session : "") }; }
+      if (n) { var st = toDate(n.day + "T" + classTime(c, n.day)[0]); if (!h.next || st < h.next.date) h.next = { date: st, lesson: (c.trial ? "Học thử" : c.name) + (n.session ? " · buổi " + n.session : "") }; }
       if (n && n.session > 1) h.done += n.session - 1;
     });
   });
@@ -1077,9 +1118,9 @@ function buildItems(lessons, classes, today) {
   classes.forEach(function (c) {
     for (var i = -7; i <= 28; i++) {
       var d = addDays(today, i);
-      if (classDays(c).indexOf(d.getDay()) < 0) continue;
+      if (!onDay(c, d)) continue;
       var day = ymd(d);
-      out.push({ key: "c" + c.id + day, src: "own", ref: c.id, day: day, start: toDate(day + "T" + classTime(c, day)[0]), end: toDate(day + "T" + classTime(c, day)[1]), title: c.name, level: c.level, place: c.place || "own", session: sessionAt(c, day), total: Number(c.total) || 0, plan: c.plan, planUrl: safeUrl(c.planUrl), lp: lpKey(c), cancelled: (c.skips || []).indexOf(day) >= 0, done: (c.doneDays || []).indexOf(day) >= 0, link: safeUrl(c.link), example: !!c.example });
+      out.push({ key: "c" + c.id + day, src: "own", ref: c.id, day: day, start: toDate(day + "T" + classTime(c, day)[0]), end: toDate(day + "T" + classTime(c, day)[1]), title: c.name, level: c.level, place: c.place || "own", session: sessionAt(c, day), total: Number(c.total) || 0, plan: c.plan, planUrl: safeUrl(c.planUrl), lp: lpKey(c), cancelled: (c.skips || []).indexOf(day) >= 0, done: (c.doneDays || []).indexOf(day) >= 0, link: safeUrl(c.link), example: !!c.example, trial: !!c.trial, trialNames: trialNamesOn(c, day) });
     }
   });
   return out.sort(function (a, b) { return a.start - b.start; });
@@ -1230,7 +1271,7 @@ function renderPlan(items, now) {
       var cls = items.filter(function (x) { return !x.cancelled && ymd(x.start) === k && slotOfHour(x.start.getHours()) === s; });
       var ts = state.tasks.filter(function (t) { return !t.done && t.due === k && taskSlot(t) === s; });
       var rows = cls.map(function (x) {
-        return '<div><span class="dot" style="background:' + placeColor(x.src === "kyna" ? "kyna" : placeKey(x.place)) + '"></span>' + hm(x.start) + " " + esc(x.student || x.title) + (x.example ? " (ví dụ)" : "") + "</div>";
+        return '<div><span class="dot" style="background:' + placeColor(x.src === "kyna" ? "kyna" : placeKey(x.place)) + '"></span>' + hm(x.start) + " " + esc(x.student || x.title) + trialTag(x, true) + (x.example ? " (ví dụ)" : "") + "</div>";
       }).concat(ts.map(function (t) { return '<div><span class="dot task"' + (COLORS[t.color] ? ' style="background:' + COLORS[t.color][1] + ';border-color:' + COLORS[t.color][1] + '"' : "") + '></span>' + (t.time ? esc(t.time) + " " : "") + esc(t.title) + ' <span class="pmini"><button class="link" type="button" data-act="editTask" data-id="' + esc(t.id) + '">Sửa</button>' + delBtn("tasks", t.id) + "</span></div>"; })).join("");
       html += '<div class="slot"><b>' + SLOTS[s] + '</b><div class="items">' + (rows || '<span class="free">Trống</span>') + '</div><button class="addbtn" type="button" data-act="slotAdd" data-offset="' + i + '" data-slot="' + s + '" aria-label="Thêm việc ' + SLOTS[s].toLowerCase() + " " + dayLabel(d) + '">+</button></div>';
     });
@@ -1286,13 +1327,14 @@ function itemRow(i, now) {
   if (i.planUrl) extra += '<a class="link" href="' + esc(i.planUrl) + '" target="_blank" rel="noopener">Giáo án</a>';
   if (i.lp && i.session > 0 && !i.cancelled) extra += '<button class="link" type="button" data-act="showPlan" data-id="' + esc(i.ref) + '" data-n="' + i.session + '">Xem giáo án</button>';
   var past = i.end <= now;
+  if (i.trial && i.start <= now) studentsOf(i.ref, i.day).filter(function (h) { return h.trial; }).forEach(function (h) { extra += '<button class="link" type="button" data-act="trialGo" data-id="' + esc(h.id) + '">Ghi kết quả học thử</button>'; });
   if (!past) extra += '<button class="link" type="button" data-act="' + (i.src === "kyna" ? "cancelLesson" : "cancelClass") + '" data-id="' + esc(i.ref) + '" data-day="' + esc(i.day || "") + '">' + (i.cancelled ? "Khôi phục" : "Đã hủy lớp") + "</button>";
   var seg = i.cancelled ? "" : '<div class="seg sm status" role="group" aria-label="Trạng thái buổi dạy"><button type="button" data-act="classDone" data-src="' + i.src + '" data-id="' + esc(i.ref) + '" data-day="' + esc(i.day || "") + '" data-val="0" aria-pressed="' + !i.done + '">Chưa xong</button><button type="button" data-act="classDone" data-src="' + i.src + '" data-id="' + esc(i.ref) + '" data-day="' + esc(i.day || "") + '" data-val="1" aria-pressed="' + !!i.done + '">Đã xong</button></div>';
   var miss = past && !i.done && !i.cancelled ? '<span class="chip warn">Chưa đánh dấu</span>' : "";
   var pg = i.cancelled ? "" : itemPg(i, now);
   if (pg && pg !== "late") miss = pgTag(pg);
   else if (pg) miss = pgTag("late") + miss;
-  return '<div class="row' + (pg ? " pg pg-" + pg : "") + (past ? " past" : "") + (i.done ? " donecls" : "") + (i.cancelled ? " cancelled" : "") + '"><div class="time">' + hm(i.start) + "<span>" + hm(i.end) + '</span></div><div class="body"><div class="trow"><div class="title">' + esc(i.title) + "</div>" + seg + "</div>" + whoLine(i) + (miss ? '<div class="meta">' + miss + "</div>" : "") + '<div class="meta">' + chip + extra + "</div></div></div>";
+  return '<div class="row' + (pg ? " pg pg-" + pg : "") + (past ? " past" : "") + (i.done ? " donecls" : "") + (i.cancelled ? " cancelled" : "") + '"><div class="time">' + hm(i.start) + "<span>" + hm(i.end) + '</span></div><div class="body"><div class="trow"><div class="title">' + esc(i.title) + trialTag(i) + "</div>" + seg + "</div>" + whoLine(i) + (miss ? '<div class="meta">' + miss + "</div>" : "") + '<div class="meta">' + chip + extra + "</div></div></div>";
 }
 
 function delBtn(kind, id) {
@@ -1359,7 +1401,7 @@ function render() {
   var addBtn = '<div class="actions"><button class="btn light" type="button" id="heroAdd" data-act="openTask">+ Thêm công việc</button><button class="btn light" type="button" data-go="plan">Nhập nhanh</button></div>';
   if (next) {
     var live = next.start <= now, ms = next.start - now, soon = !live && ms <= 30 * 60000;
-    $("hero").innerHTML = '<div class="hero' + (soon || live ? " soon" : "") + '"><span class="eyebrow">Chào Vicky · ' + (live ? "Đang trong giờ dạy" : "Lớp tiếp theo") + '</span><span class="when">' + dayLabel(next.start) + " · " + hm(next.start) + "</span><span>" + esc(next.title) + (whoText(next) ? "<br>" + esc(whoText(next)) : "") + '</span><span class="left">' + (live ? "Kết thúc lúc " + hm(next.end) : countdown(ms)) + "</span>" + addBtn + "</div>";
+    $("hero").innerHTML = '<div class="hero' + (soon || live ? " soon" : "") + '"><span class="eyebrow">Chào Vicky · ' + (live ? "Đang trong giờ dạy" : "Lớp tiếp theo") + '</span><span class="when">' + dayLabel(next.start) + " · " + hm(next.start) + "</span><span>" + esc(next.title) + trialTag(next) + (whoText(next) ? "<br>" + esc(whoText(next)) : "") + '</span><span class="left">' + (live ? "Kết thúc lúc " + hm(next.end) : countdown(ms)) + "</span>" + addBtn + "</div>";
   } else {
     $("hero").innerHTML = '<div class="hero"><span class="eyebrow">Chào Vicky</span><span class="when">Chưa có lớp sắp tới</span><span class="left">Lịch Kyna mới sẽ tự hiện khi có email báo lớp.</span>' + addBtn + "</div>";
   }
@@ -1431,7 +1473,14 @@ function render() {
   fill("calList", calHtml, "Chưa có lớp hay việc nào trong 21 ngày tới.");
   var from = addDays(today, -7);
   fill("pastList", groupByDay(items.filter(function (i) { return i.end <= now && i.start >= from; }).reverse(), now), "Không có lớp nào.");
-  $("classAdmin").innerHTML = state.classes.map(function (c) {
+  var tlist = state.classes.filter(function (c) { return c.trial && c.once >= ymd(addDays(today, -30)); }).sort(function (a, b) { return String(a.once + a.start).localeCompare(String(b.once + b.start)); });
+  $("trialAdmin").innerHTML = tlist.length ? '<div class="hv-group trial">Buổi học thử</div>' + tlist.map(function (c) {
+    var who = state.students.filter(function (h) { return (h.classIds || []).indexOf(c.id) >= 0; })[0], res = who ? (who.trial ? "Chưa có kết quả" : who.trialResult === "ok" ? "Đã đăng ký học" : who.trialResult === "no" ? "Không đăng ký" : "") : "";
+    return '<div class="task" style="grid-template-columns:minmax(0,1fr);margin-top:8px"><div class="body"><div class="title">' + esc(c.name) + ' <span class="chip trial">Học thử</span></div><div class="meta"><span>' + dayLabel(toDate(c.once)) + " " + esc(c.start) + "–" + esc(c.end) + "</span>" + (c.level ? "<span>" + esc(c.level) + "</span>" : "") + ((c.skips || []).length ? '<span class="chip warn">Đã hủy</span>' : res ? "<span>" + res + "</span>" : "") + '<button class="link" type="button" data-act="editTrial" data-id="' + esc(c.id) + '">Sửa</button>' + delBtn("classes", c.id) + "</div></div></div>";
+  }).join("") : "";
+  var tpo = allPlaces().map(function (k) { return '<option value="' + esc(k) + '">' + esc(placeLabel(k)) + "</option>"; }).join("");
+  if ($("tPlace").innerHTML !== tpo) { var tkeep = $("tPlace").value; $("tPlace").innerHTML = tpo; $("tPlace").value = tkeep || "center"; }
+  $("classAdmin").innerHTML = (tlist.length && regularClasses().length ? '<div class="hv-group" style="margin-top:14px">Lớp cố định</div>' : "") + regularClasses().map(function (c) {
     return '<div class="task" style="grid-template-columns:minmax(0,1fr);margin-top:8px"><div class="body"><div class="title">' + esc(c.name) + '</div><div class="meta"><span>' + classDays(c).map(function (d) { return WD_SHORT[d]; }).join(", ") + " " + esc(c.start) + "–" + esc(c.end) + (c.times ? Object.keys(c.times).map(function (d) { return "; " + WD_SHORT[d] + " " + esc(c.times[d][0]) + "–" + esc(c.times[d][1]); }).join("") : "") + "</span>" + (c.example ? '<span class="chip ex">Ví dụ</span>' : "") + '<button class="link" type="button" data-act="editClass" data-id="' + esc(c.id) + '">Sửa</button>' + delBtn("classes", c.id) + "</div></div></div>";
   }).join("");
 
@@ -1457,7 +1506,7 @@ function render() {
   }).join("");
 
   /* Học viên và tiến độ */
-  $("courseList").innerHTML = state.classes.length ? state.classes.map(function (c) {
+  $("courseList").innerHTML = regularClasses().length ? regularClasses().map(function (c) {
     var n = nextOccurrence(c, todayStr), bar = "", info = "Chưa nhập buổi hiện tại.";
     if (n && n.session > 0) {
       var total = Number(c.total) || 0, doneN = Math.max(0, n.session - 1);
@@ -1474,13 +1523,18 @@ function render() {
   var people = buildStudents(state.lessons, state.students, state.classes, now);
   var opts = '<option value="">Không chọn</option>' + people.filter(function (h) { return h.source !== "kyna"; }).map(function (h) { return '<option value="' + esc(h.id) + '">' + esc(h.name) + "</option>"; }).join("");
   if ($("cStudent").innerHTML !== opts) { var keep = $("cStudent").value; $("cStudent").innerHTML = opts; $("cStudent").value = keep; }
-  var hvAll = people.filter(function (h) { return h.source !== "kyna"; }), hvOn = hvAll.filter(function (h) { return !h.stopDate; }).length;
-  $("hvCount").textContent = "(" + hvOn + " đang học" + (hvAll.length > hvOn ? ", " + (hvAll.length - hvOn) + " đã nghỉ" : "") + ")";
+  function isTr(h) { var r = rawStudent(h.id); return !!(r && r.trial && !h.stopDate); }
+  var hvAll = people.filter(function (h) { return h.source !== "kyna"; }), hvTr = hvAll.filter(isTr).length, hvOn = hvAll.filter(function (h) { return !h.stopDate && !isTr(h); }).length;
+  $("hvCount").textContent = "(" + hvOn + " đang học" + (hvTr ? ", " + hvTr + " học thử" : "") + (hvAll.length > hvOn + hvTr ? ", " + (hvAll.length - hvOn - hvTr) + " đã nghỉ" : "") + ")";
   $("hvJump").textContent = "Danh sách học viên (" + hvAll.length + ") ↓";
-  fill("studentList", people.filter(function (h) { return h.source !== "kyna"; }).filter(function (h) { return !q || (String(h.name) + " " + (h.code || "")).toLowerCase().indexOf(q) >= 0; }).map(function (h) {
-    var meta = placeChip(h.source === "kyna" ? "kyna" : h.source === "trungtam" ? "center" : "own");
+  var shown = people.filter(function (h) { return h.source !== "kyna"; }).filter(function (h) { return !q || (String(h.name) + " " + (h.code || "")).toLowerCase().indexOf(q) >= 0; });
+  var shTr = shown.filter(isTr), shRest = shown.filter(function (h) { return !isTr(h); });
+  function hvCard(h) {
+    var rw = rawStudent(h.id) || {}, tr = isTr(h);
+    var meta = tr ? '<span class="chip trial">Học thử' + (rw.trialFrom ? " " + ddmm(rw.trialFrom) : "") + "</span>" : "";
+    meta += placeChip(h.source === "kyna" ? "kyna" : h.source === "trungtam" ? "center" : "own");
     if (h.level) meta += "<span>" + esc(h.level) + "</span>";
-    (h.classIds || []).forEach(function (cid) { var cc = state.classes.filter(function (x) { return x.id === cid; })[0]; if (cc) meta += '<span class="chip">' + esc(cc.name) + "</span>"; });
+    (h.classIds || []).forEach(function (cid) { var cc = state.classes.filter(function (x) { return x.id === cid; })[0]; if (cc && !cc.trial) meta += '<span class="chip">' + esc(cc.name) + "</span>"; });
     if (h.code) meta += "<span>" + esc(h.code) + "</span>";
     if (h.done) meta += "<span>Đã dạy " + h.done + " buổi</span>";
     var absN = state.reviews.filter(function (r) { return r.studentId === h.id && (r.dd === "phep" || r.dd === "khong"); }).length;
@@ -1489,14 +1543,24 @@ function render() {
     meta += '<button class="link" type="button" data-act="editStudent" data-id="' + esc(h.id) + '">' + (h.kyna ? "Ghi chú" : "Sửa") + "</button>";
     if (h.stopDate) meta += '<span class="chip ex">Ngừng học từ ' + ddmm(h.stopDate) + '</span><button class="link" type="button" data-hvback="' + esc(h.id) + '">Học lại</button>';
     if (!h.kyna) meta += delBtn("students", h.id);
+    if (!tr && rw.trialResult === "ok") meta += '<span class="chip hint">Đăng ký sau học thử' + (rw.trialEnd ? " " + ddmm(rw.trialEnd) : "") + "</span>";
+    if (!tr && rw.trialResult === "no") meta += '<span class="chip ex">Học thử, không đăng ký</span>';
+    var pick = "";
+    if (tr) {
+      if (state.trialPick === h.id) {
+        var reg = regularClasses().filter(function (c) { return !c.example; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "vi", { numeric: true }); }), inReg = reg.filter(function (c) { return (rw.classIds || []).indexOf(c.id) >= 0; })[0];
+        pick = '<div class="trial-pick"><label for="trialCls" style="margin:0">Xếp vào lớp</label><select id="trialCls"><option value="">Chưa xếp lớp</option>' + reg.map(function (c) { return '<option value="' + esc(c.id) + '"' + (inReg && inReg.id === c.id ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + '</select><button class="btn sm" type="button" data-act="trialOk" data-id="' + esc(h.id) + '">Xác nhận đăng ký</button><button class="btn quiet sm" type="button" data-act="trialPickClose">Thôi</button></div>';
+      } else meta += '<button class="link" type="button" data-act="trialPick" data-id="' + esc(h.id) + '">Đăng ký học chính thức</button><button class="link" type="button" data-act="trialNo" data-id="' + esc(h.id) + '">Không đăng ký</button>';
+    }
     var more = (h.last ? "<div>Gần nhất: " + dayLabel(h.last.date) + " · " + esc(h.last.lesson) + "</div>" : "") + (h.next ? "<div>Buổi tới: " + dayLabel(h.next.date) + " " + hm(h.next.date) + " · " + esc(h.next.lesson) + "</div>" : "") + (function () {
       var rs = state.reviews.filter(function (r) { return r.studentId === h.id; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); })[0];
       if (!rs) return "";
       var bits = [HW[rs.hw] ? HW[rs.hw][0] : ""].concat((Array.isArray(rs.at) ? rs.at : []).slice(0, 2).map(function (k) { return ATT[k] ? ATT[k][0] : ""; })).filter(Boolean);
       return bits.length ? "<div>Nhận xét gần nhất: " + esc(rs.date.split("-").reverse().slice(0, 2).join("/")) + " · " + esc(bits.join(" · ")) + "</div>" : "";
     })() + (h.note ? '<p class="desc">' + esc(h.note) + "</p>" : "");
-    return '<div class="course"><div class="title"><button class="link hs-name" type="button" data-act="profile" data-id="' + esc(h.id) + '" title="Mở hồ sơ học tập">' + esc(h.name) + '</button></div><div class="meta">' + meta + '</div><div class="who">' + more + "</div></div>";
-  }).join(""), "Chưa có học viên phù hợp.");
+    return '<div class="course" data-hvcard="' + esc(h.id) + '"><div class="title"><button class="link hs-name" type="button" data-act="profile" data-id="' + esc(h.id) + '" title="Mở hồ sơ học tập">' + esc(h.name) + '</button></div><div class="meta">' + meta + "</div>" + pick + '<div class="who">' + more + "</div></div>";
+  }
+  fill("studentList", shTr.length ? '<div class="hv-group trial">Đang học thử (' + shTr.length + ")</div>" + shTr.map(hvCard).join("") + (shRest.length ? '<div class="hv-group">Học viên chính thức và đã nghỉ</div>' + shRest.map(hvCard).join("") : "") : shRest.map(hvCard).join(""), "Chưa có học viên phù hợp.");
 
   /* Kế hoạch */
   renderPlan(items, now);
@@ -1599,6 +1663,13 @@ document.addEventListener("click", async function (ev) {
     $("reviewPage").scrollIntoView({ block: "start" });
     return;
   }
+  if (act === "trialGo" || act === "trialPick") {
+    state.trialPick = id; if (act === "trialGo") { state.search = ""; if ($("sSearch")) $("sSearch").value = ""; showTab("students"); }
+    render(); var card = document.querySelector('[data-hvcard="' + id + '"]'); if (card) card.scrollIntoView({ block: "center" });
+    return;
+  }
+  if (act === "trialPickClose") { state.trialPick = null; render(); return; }
+  if (act === "editTrial") { editTrial(id); return; }
   if (act === "askPlan") { state.planWeek = 1; showTab("plan"); render(); $("qText").focus(); return; }
   if (act === "slotAdd") {
     var names = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"], q = $("qText"), pre = names[Number(el.dataset.offset)] + " " + SLOTS[el.dataset.slot].toLowerCase() + " ";
@@ -1623,6 +1694,19 @@ document.addEventListener("click", async function (ev) {
         var nextT = Object.assign({}, tk, { due: nextDue(tk.due, tk.repeat), done: false, prog: "", repeated: false, createdAt: new Date().toISOString() });
         delete nextT.id;
         await db.collection("tasks").add(nextT);
+      }
+    }
+    if (act === "trialOk" || act === "trialNo") {
+      var th = rawStudent(id); if (!th) return;
+      var tnow = ymd(new Date()), tname = titleName(th.name);
+      if (act === "trialOk") {
+        var tcid = $("trialCls") ? $("trialCls").value : "", tids = (th.classIds || []).slice(); if (tcid && tids.indexOf(tcid) < 0) tids.push(tcid);
+        state.trialPick = null;
+        await db.doc("students/" + id).update({ trial: false, trialResult: "ok", trialEnd: tnow, classIds: tids, stopDate: null });
+        setSync("Đã chuyển " + tname + " thành học viên chính thức.");
+      } else {
+        await db.doc("students/" + id).update({ trial: false, trialResult: "no", trialEnd: tnow, stopDate: ymd(addDays(new Date(), 1)) });
+        setSync(tname + " không đăng ký sau học thử. Thông tin vẫn giữ ở mục đã nghỉ.");
       }
     }
     if (act === "editClass") { editClass(id); return; }
@@ -1934,6 +2018,44 @@ $("classForm").addEventListener("submit", async function (e) {
     else await db.collection("classes").add(Object.assign(body, { skips: [] }));
     resetClassForm();
     $("classBox").open = false;
+  } catch (x) { saveFail(); }
+});
+/* Buổi học thử: tạo một "lớp" một ngày (trial, once) và một học viên đang học thử gắn với lớp đó. */
+function resetTrialForm() {
+  state.editTrial = null; $("trialForm").reset(); $("tDate").value = ymd(new Date()); $("tPlace").value = "center";
+  $("trSave").textContent = "Thêm buổi học thử"; $("trCancel").hidden = true; $("trialSummary").textContent = "+ Thêm buổi học thử";
+}
+$("trCancel").addEventListener("click", resetTrialForm);
+$("trialBox").addEventListener("toggle", function () { if ($("trialBox").open && !state.editTrial && !$("tDate").value) $("tDate").value = ymd(new Date()); });
+function trialStudentOf(cid) { return state.students.filter(function (h) { return h.trialClass === cid || (h.classIds || []).indexOf(cid) >= 0; })[0]; }
+function editTrial(id) {
+  var c = state.classes.filter(function (x) { return x.id === id; })[0]; if (!c) return;
+  var h = trialStudentOf(id);
+  state.editTrial = id;
+  $("tName").value = h ? h.name : c.name; $("tDate").value = c.once; $("tStart").value = c.start; $("tEnd").value = c.end;
+  $("tLevel").value = c.level || ""; $("tPlace").value = c.place || "center"; $("tLink").value = c.link || ""; $("trNote").value = h ? h.note || "" : "";
+  $("trSave").textContent = "Lưu thay đổi"; $("trCancel").hidden = false; $("trialSummary").textContent = "Sửa buổi học thử";
+  showTab("cal"); $("trialBox").open = true; $("trialBox").scrollIntoView({ block: "center" });
+}
+$("trialForm").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  if (!db) { saveFail(); return; }
+  if ($("tEnd").value <= $("tStart").value) { setSync("Giờ kết thúc phải sau giờ bắt đầu.", true); return; }
+  var name = titleName($("tName").value.trim()), date = $("tDate").value, dow = toDate(date).getDay(), place = $("tPlace").value || "center";
+  var cls = { name: name, trial: true, once: date, weekdays: [dow], weekday: dow, start: $("tStart").value, end: $("tEnd").value, level: $("tLevel").value, place: place, link: $("tLink").value.trim(), studentId: "", sessionBase: 0, baseDate: "", total: 0 };
+  var hv = { name: name, level: $("tLevel").value, note: $("trNote").value.trim(), trialFrom: date };
+  try {
+    if (state.editTrial) {
+      var cid = state.editTrial, h = trialStudentOf(cid);
+      await db.doc("classes/" + cid).update(cls);
+      if (h) await db.doc("students/" + h.id).update(hv);
+      setSync("Đã lưu buổi học thử.");
+    } else {
+      var res = await db.collection("classes").add(Object.assign(cls, { skips: [] }));
+      await db.collection("students").add(Object.assign(hv, { source: place === "center" ? "trungtam" : "rieng", classIds: [res.id], trial: true, trialClass: res.id }));
+      setSync("Đã thêm buổi học thử của " + name + " ngày " + ddmm(date) + ".");
+    }
+    resetTrialForm(); $("trialBox").open = false;
   } catch (x) { saveFail(); }
 });
 /* Nhận xét nhanh: chọn tiêu chí từng học viên rồi app ghép thành lời nhắn cho phụ huynh. */
@@ -2295,7 +2417,7 @@ function renderProfile() {
   var past = Object.keys(seen).filter(function (cid) { return (h.classIds || []).indexOf(cid) < 0; }).map(hsClass).filter(Boolean);
   var src = h.source === "trungtam" ? "center" : h.source === "kyna" ? "kyna" : "own";
   var html = '<header class="hs-head"><h2 id="hsName">' + esc(titleName(h.name)) + "</h2><div class=\"meta\">" + placeChip(src) + (h.code ? "<span>" + esc(h.code) + "</span>" : "") + (h.level ? "<span>" + esc(h.level) + "</span>" : "") +
-    (h.stopDate ? '<span class="chip ex">Ngừng học từ ' + esc(hsFullDate(h.stopDate)) + "</span>" : '<span class="chip">Đang học</span>') + "</div>" +
+    (h.stopDate ? '<span class="chip ex">Ngừng học từ ' + esc(hsFullDate(h.stopDate)) + "</span>" : (rawStudent(h.id) || {}).trial ? '<span class="chip trial">Đang học thử</span>' : '<span class="chip">Đang học</span>') + "</div>" +
     (cur.length ? '<div class="hs-cls"><span class="hint">Lớp đang học:</span> ' + cur.map(function (c) { return '<span class="chip">' + esc(c.name) + "</span>"; }).join("") + "</div>" : "") +
     (past.length ? '<div class="hs-cls"><span class="hint">Lớp đã học:</span> ' + past.map(function (c) { return '<span class="chip">' + esc(c.name) + "</span>"; }).join("") + "</div>" : "") +
     (all.length ? '<div class="hint">Buổi đầu tiên ' + hsFullDate(all[0].date) + " · gần nhất " + hsFullDate(all[all.length - 1].date) + " · tổng " + all.length + " buổi đã điểm danh</div>" : '<div class="hint">Chưa có buổi nào được điểm danh.</div>') +
@@ -2527,12 +2649,13 @@ function resultTsv(c, date) {
 }
 function fillReviewClasses() {
   var sel = $("rClass"), keep = sel.value;
-  var list = state.classes.filter(function (c) { return !c.example; }).sort(function (a, b) { var x = studentsOf(a.id).length ? 0 : 1, y = studentsOf(b.id).length ? 0 : 1; return x - y || String(a.name).localeCompare(String(b.name), "vi", { numeric: true }); });
-  var html = list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + (studentsOf(c.id).length ? "" : " (chưa có học viên)") + "</option>"; }).join("");
+  var tMin = ymd(addDays(new Date(), -60));
+  var list = state.classes.filter(function (c) { return !c.example && (!c.trial || c.once >= tMin || c.id === keep); }).sort(function (a, b) { var x = a.trial ? 2 : studentsOf(a.id).length ? 0 : 1, y = b.trial ? 2 : studentsOf(b.id).length ? 0 : 1; return x - y || (a.trial ? String(b.once).localeCompare(String(a.once)) : 0) || String(a.name).localeCompare(String(b.name), "vi", { numeric: true }); });
+  var html = list.map(function (c) { return '<option value="' + esc(c.id) + '">' + (c.trial ? "Học thử: " + esc(c.name) + " (" + ddmm(c.once) + ")" : esc(c.name) + (studentsOf(c.id).length ? "" : " (chưa có học viên)")) + "</option>"; }).join("");
   if (sel.innerHTML !== html) sel.innerHTML = html;
   if (!$("rDate").value) $("rDate").value = ymd(new Date());
   if (keep) { sel.value = keep; return; }
-  var day = toDate($("rDate").value).getDay(), hit = list.filter(function (c) { return classDays(c).indexOf(day) >= 0; })[0];
+  var rd = toDate($("rDate").value), hit = list.filter(function (c) { return c.trial && c.once === $("rDate").value; })[0] || list.filter(function (c) { return !c.trial && onDay(c, rd); })[0];
   if (hit) sel.value = hit.id;
 }
 /* Buổi kế tiếp phải bắt đầu sau thời điểm đánh dấu, nên buổi nào dạy chậm thì các bài sau tự lùi. */
@@ -2975,7 +3098,7 @@ function editClass(id) {
 }
 function fillStudentClasses(ids) {
   ids = ids || [];
-  var cls = state.classes.filter(function (c) { return !c.example; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "vi", { numeric: true }); });
+  var cls = regularClasses().filter(function (c) { return !c.example; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "vi", { numeric: true }); });
   $("sClasses").innerHTML = cls.length ? cls.map(function (c) { return '<label class="check"><input type="checkbox" name="sCls" value="' + esc(c.id) + '"' + (ids.indexOf(c.id) >= 0 ? " checked" : "") + ">" + esc(c.name) + "</label>"; }).join("") : '<span class="hint">Chưa có lớp. Thêm lớp ở mục Lịch.</span>';
 }
 function resetStudentForm() {
@@ -2989,6 +3112,7 @@ function editStudent(id) {
   state.editStudent = id;
   $("sName").value = h.name || ""; $("sLevel").value = h.level || ""; $("sNote").value = h.note || "";
   var raw = state.students.filter(function (x) { return x.id === id; })[0]; fillStudentClasses(raw ? raw.classIds : []);
+  $("sTrial").checked = !!(raw && raw.trial);
   if (h.source === "kyna") { $("sSource").disabled = true; } else { $("sSource").value = h.source; }
   $("sSave").textContent = "Lưu thay đổi"; $("sCancel").hidden = false; $("studentSummary").textContent = "Sửa hồ sơ";
   $("studentBox").open = true; $("studentBox").scrollIntoView({ block: "center" });
@@ -2999,6 +3123,10 @@ $("studentForm").addEventListener("submit", async function (e) {
   var id = state.editStudent, cur = id ? state.students.filter(function (x) { return x.id === id; })[0] : null;
   var isKyna = id && !!state.lessons.filter(function (l) { return l.code === id; })[0];
   var body = { name: $("sName").value.trim(), level: $("sLevel").value.trim(), note: $("sNote").value.trim(), source: isKyna ? "kyna" : $("sSource").value, classIds: Array.prototype.map.call(document.querySelectorAll('#sClasses input[name="sCls"]:checked'), function (x) { return x.value; }) };
+  /* Giữ lại buổi học thử (không hiện trong danh sách lớp để tích). */
+  ((cur && cur.classIds) || []).forEach(function (cid) { var cc = state.classes.filter(function (x) { return x.id === cid; })[0]; if (cc && cc.trial && body.classIds.indexOf(cid) < 0) body.classIds.push(cid); });
+  if ($("sTrial").checked) { body.trial = true; if (!(cur && cur.trial)) body.trialFrom = ymd(new Date()); }
+  else if (cur && cur.trial) body.trial = false;
   try {
     if (id && cur) await db.doc("students/" + id).update(body);
     else if (id) await db.doc("students/" + id).set(body);
@@ -3236,7 +3364,9 @@ async function addHvToClass(sid) {
   if (!cid || !h) return;
   var ids = (h.classIds || []).slice(); if (ids.indexOf(cid) < 0) ids.push(cid);
   h.classIds = ids; state.reviewEdited = false; renderReview();
-  try { await db.doc("students/" + sid).update({ classIds: ids }); $("rStatus").textContent = "Đã thêm " + titleName(h.name) + " vào lớp."; } catch (x) { saveFail(); }
+  var up = { classIds: ids }; if ($("addHvTrial").checked) Object.assign(up, { trial: true, trialFrom: $("rDate").value || ymd(new Date()), trialClass: cid });
+  $("addHvTrial").checked = false;
+  try { await db.doc("students/" + sid).update(up); $("rStatus").textContent = "Đã thêm " + titleName(h.name) + " vào lớp."; } catch (x) { saveFail(); }
 }
 $("addHvOld").addEventListener("click", function () { var v = $("addHvPick").value; if (v) addHvToClass(v); });
 async function addHvNew() {
@@ -3244,6 +3374,9 @@ async function addHvNew() {
   if (!name || !cid || !db) { $("addHvName").focus(); return; }
   var c = state.classes.filter(function (x) { return x.id === cid; })[0];
   var body = { name: name, level: c && c.level || "", note: "", source: c && c.place === "center" ? "trungtam" : "rieng", classIds: [cid] };
+  if ($("addHvTrial").checked && !(c && c.trial)) Object.assign(body, { trial: true, trialFrom: $("rDate").value || ymd(new Date()), trialClass: cid });
+  if (c && c.trial) Object.assign(body, { trial: true, trialFrom: c.once, trialClass: cid });
+  $("addHvTrial").checked = false;
   try { await db.collection("students").add(body); $("addHvName").value = ""; $("addHvName").focus(); $("rStatus").textContent = "Đã thêm " + titleName(name) + " vào lớp."; } catch (x) { saveFail(); }
 }
 $("addHvNew").addEventListener("click", addHvNew);
@@ -3307,7 +3440,7 @@ function repClassStats(c, from, to) {
   var now = new Date(), o = { c: c, held: [], cancelled: [], upcoming: [], hours: 0, started: "", ended: "", att: { co: 0, muon: 0, phep: 0, khong: 0 }, hwDu: 0, hwN: 0, marked: 0 };
   var total = Number(c.total) || 0;
   repDays(from, to).forEach(function (day) {
-    if (classDays(c).indexOf(toDate(day).getDay()) < 0) return;
+    if (!onDay(c, toDate(day))) return;
     if ((c.skips || []).indexOf(day) >= 0) { o.cancelled.push(day); return; }
     var t = classTime(c, day), n = sessionAt(c, day);
     if (n === 1) o.started = day;
@@ -3319,7 +3452,7 @@ function repClassStats(c, from, to) {
   rs.forEach(function (r) { if (o.att[r.dd] !== undefined) { o.att[r.dd]++; days[r.date] = 1; } if (r.dd === "co" || r.dd === "muon") { if (r.hw) { o.hwN++; if (r.hw === "du") o.hwDu++; } } });
   o.marked = o.held.filter(function (d) { return days[d]; }).length;
   o.reviews = rs;
-  o.size = studentsOf(c.id, to).length || (c.student ? 1 : 0);
+  o.size = studentsOf(c.id, to).filter(function (h) { return !h.trial; }).length || (c.student ? 1 : 0);
   return o;
 }
 function repKynaStats(from, to) {
@@ -3334,7 +3467,23 @@ function repKynaStats(from, to) {
   o.size = Object.keys(o.students).length;
   return o;
 }
-function repClasses() { return state.classes.filter(function (c) { return !c.example; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "vi", { numeric: true }); }); }
+/* Học thử trong kỳ: buổi học thử riêng và học viên học thử (kể cả học thử trong lớp có sẵn). */
+function repTrialStats(from, to) {
+  var now = new Date(), o = { held: 0, upcoming: 0, hours: 0, cancelled: 0, ok: [], no: [], wait: [] };
+  state.classes.forEach(function (c) {
+    if (!c.trial || c.example || !c.once || c.once < from || c.once > to) return;
+    if ((c.skips || []).indexOf(c.once) >= 0) { o.cancelled++; return; }
+    if (toDate(c.once + "T" + c.end) <= now) { o.held++; o.hours += repHours([c.start, c.end]); } else o.upcoming++;
+  });
+  state.students.forEach(function (h) {
+    if (!h.trialFrom || h.trialFrom < from || h.trialFrom > to || !(h.trial || h.trialResult)) return;
+    var n = titleName(h.name);
+    if (h.trial) o.wait.push(n); else if (h.trialResult === "ok") o.ok.push(n); else o.no.push(n);
+  });
+  o.size = o.ok.length + o.no.length + o.wait.length;
+  return o;
+}
+function repClasses() { return state.classes.filter(function (c) { return !c.example && !c.trial; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "vi", { numeric: true }); }); }
 function repIsSel(p, id, c) { if (p.sel) return !!p.sel[id]; return c ? c.place === "center" : false; }
 function ddm(day) { var d = toDate(day); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1); }
 /* Ghép toàn bộ nội dung báo cáo; dùng chung cho xem trước, sao chép và Excel. */
@@ -3343,7 +3492,8 @@ function reportData() {
   var cls = repClasses().filter(function (c) { return repIsSel(p, c.id, c); });
   var st = cls.map(function (c) { return repClassStats(c, P.from, P.to); });
   var ky = repIsSel(p, "__kyna") ? repKynaStats(P.from, P.to) : null;
-  var D = { P: P, p: p, st: st, ky: ky, sec: [] };
+  var tr = repTrialStats(P.from, P.to);
+  var D = { P: P, p: p, st: st, ky: ky, tr: tr, sec: [] };
   // 1. Lớp học, học viên
   var a1 = [], group = st.filter(function (x) { return x.size >= 2; }), totalHv = st.reduce(function (a, x) { return a + x.size; }, 0) + (ky ? ky.size : 0);
   var types = { "Giao tiếp": 0, YCT: 0, HSK: 0 }; st.forEach(function (x) { types[repType(x.c.level)]++; });
@@ -3388,16 +3538,25 @@ function reportData() {
   D.sec.push({ n: 2, h: "2. Chăm sóc phụ huynh, học viên", lines: a2, note: "s2" });
   D.sec.push({ n: 3, h: "3. Sự kiện đào tạo", lines: [], note: "s3", empty: "Không có sự kiện trong " + unit + "." });
   // 4. Giờ dạy
-  var hrs = st.reduce(function (a, x) { return a + x.hours; }, 0) + (ky ? ky.hours : 0), ses = st.reduce(function (a, x) { return a + x.held.length; }, 0) + (ky ? ky.held : 0);
+  var hrs = st.reduce(function (a, x) { return a + x.hours; }, 0) + (ky ? ky.hours : 0) + tr.hours, ses = st.reduce(function (a, x) { return a + x.held.length; }, 0) + (ky ? ky.held : 0) + tr.held;
   var a4 = ["Tổng số giờ dạy của " + (p.teacher || "giáo viên") + " là " + fmtNum(hrs) + " giờ (" + ses + " buổi)."];
   st.filter(function (x) { return x.held.length; }).forEach(function (x) { a4.push("   " + x.c.name + ": " + x.held.length + " buổi, " + fmtNum(x.hours) + " giờ"); });
   if (ky && ky.held) a4.push("   Kyna 1 kèm 1: " + ky.held + " buổi, " + fmtNum(ky.hours) + " giờ");
+  if (tr.held) a4.push("   Học thử: " + tr.held + " buổi, " + fmtNum(tr.hours) + " giờ");
   D.sec.push({ n: 4, h: "4. Giờ dạy", lines: a4, note: "s4" });
   // 5. Công tác học vụ
   var heldN = st.reduce(function (a, x) { return a + x.held.length; }, 0), markN = st.reduce(function (a, x) { return a + x.marked; }, 0);
   var a5 = heldN ? ["Điểm danh, nhận xét học viên trên app: " + markN + "/" + heldN + " buổi đã dạy."] : [];
   D.sec.push({ n: 5, h: "5. Công tác học vụ", lines: a5, note: "s5" });
-  D.sec.push({ n: 6, h: "6. Học viên trải nghiệm, kiểm tra năng lực", lines: [], note: "s6", empty: "Không có học viên trải nghiệm, kiểm tra năng lực trong " + unit + "." });
+  var a6 = [];
+  if (tr.held || tr.upcoming || tr.size) {
+    a6.push("Học thử: " + tr.size + " học viên" + (tr.held + tr.upcoming ? ", " + (tr.held + tr.upcoming) + " buổi học thử riêng" + (tr.upcoming ? " (" + tr.upcoming + " buổi chưa diễn ra)" : "") : "") + (tr.cancelled ? ", " + tr.cancelled + " buổi bị hủy" : "") + ".");
+    if (tr.ok.length) a6.push("Đăng ký học chính thức: " + tr.ok.length + " học viên (" + tr.ok.join(", ") + ").");
+    if (tr.no.length) a6.push("Không đăng ký: " + tr.no.length + " học viên (" + tr.no.join(", ") + ").");
+    if (tr.wait.length) a6.push("Chưa có kết quả: " + tr.wait.length + " học viên (" + tr.wait.join(", ") + ").");
+    if (tr.ok.length + tr.no.length) a6.push("Tỉ lệ đăng ký sau học thử: " + repPct(tr.ok.length, tr.ok.length + tr.no.length) + ".");
+  }
+  D.sec.push({ n: 6, h: "6. Học viên trải nghiệm, kiểm tra năng lực", lines: a6, note: "s6", empty: "Không có học viên trải nghiệm, kiểm tra năng lực trong " + unit + "." });
   // 7. Kế hoạch kỳ tới
   var a7 = [];
   cls.forEach(function (c) {
@@ -3411,6 +3570,9 @@ function reportData() {
       var tm = classTime(c, d), n = sessionAt(c, d), lab = n > 0 ? planLabel(c.plan, n) : "";
       a7.push("   " + dayLabel(toDate(d)) + ", " + tm[0] + "–" + tm[1] + (n > 0 ? " · Buổi " + n + (lab ? ": " + lab : "") : ""));
     });
+  });
+  state.classes.filter(function (c) { return c.trial && !c.example && c.once >= P.next0 && c.once <= P.next1 && (c.skips || []).indexOf(c.once) < 0; }).sort(function (a, b) { return String(a.once + a.start).localeCompare(String(b.once + b.start)); }).forEach(function (c) {
+    a7.push("Học thử " + c.name + (c.level ? " (" + c.level + ")" : "") + ": " + dayLabel(toDate(c.once)) + ", " + c.start + "–" + c.end + ".");
   });
   D.sec.push({ n: 7, h: "7. Kế hoạch " + P.nextLabel, lines: a7, note: "s7" });
   var dr = repSetting(P.key) || {};
