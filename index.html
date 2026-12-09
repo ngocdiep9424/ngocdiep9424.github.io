@@ -3311,6 +3311,7 @@ function repClassStats(c, from, to) {
     if (classDays(c).indexOf(toDate(day).getDay()) < 0) return;
     if ((c.skips || []).indexOf(day) >= 0) { o.cancelled.push(day); return; }
     var t = classTime(c, day), n = sessionAt(c, day);
+    if (total && n > total) return; /* khóa đã hết: không tính buổi vượt tổng số buổi */
     if (n === 1) o.started = day;
     if (total && n === total) o.ended = day;
     if (toDate(day + "T" + t[1]) <= now) { o.held.push(day); o.hours += repHours(t); } else o.upcoming.push(day);
@@ -3371,7 +3372,7 @@ function reportData() {
     var last = x.held[x.held.length - 1], n = last ? sessionAt(x.c, last) : 0, total = Number(x.c.total) || 0;
     if (n <= 0) return "";
     var lab = planLabel(x.c.plan, n);
-    return "   " + x.c.name + ": đã học " + n + (total ? "/" + total : "") + " buổi" + (lab ? ", xong " + lab : "") + ".";
+    return "   " + x.c.name + ": đã học " + n + (total ? "/" + total : "") + " buổi" + (lab ? ", xong " + lab : "") + (total && n >= total ? " (đã hết khóa)" : "") + ".";
   }).filter(Boolean);
   if (prog.length) { b1.push("Tiến độ các lớp (tính đến buổi đã dạy gần nhất):"); b1 = b1.concat(prog); }
   D.sec.push({ n: 1, h: "1. Lớp học, học viên", lines: a1, table: table, after: b1, note: "s1" });
@@ -3402,11 +3403,15 @@ function reportData() {
   // 7. Kế hoạch kỳ tới
   var a7 = [];
   cls.forEach(function (c) {
-    var ds = repDays(P.next0, P.next1).filter(function (d) { return occurs(c, toDate(d)); }); if (!ds.length) return;
+    var tot0 = Number(c.total) || 0;
+    var all7 = repDays(P.next0, P.next1).filter(function (d) { return occurs(c, toDate(d)); });
+    var ds = all7.filter(function (d) { return !(tot0 && sessionAt(c, d) > tot0); });
+    if (!ds.length) { if (all7.length && tot0) a7.push(c.name + ": đã học hết " + tot0 + " buổi của khóa, không còn buổi học."); return; }
     var n0 = sessionAt(c, ds[0]), n1 = sessionAt(c, ds[ds.length - 1]), total = Number(c.total) || 0, t = c.name + ": " + ds.length + " buổi";
     if (n0 > 0) t += " (buổi " + n0 + (n1 !== n0 ? "–" + n1 : "") + (total ? "/" + total : "") + ")";
     var ms = []; for (var g = Math.max(1, n0); n0 > 0 && g <= n1; g++) { var mm = milestone(g, total, c.plan); if (mm) ms.push(mm.toLowerCase() + " buổi " + g); }
     if (ms.length) t += ", có " + ms.join(", ");
+    if (total && n1 === total) t += ", kết thúc khóa ngày " + ddm(ds[ds.length - 1]);
     a7.push(t + ".");
     ds.forEach(function (d) {
       var tm = classTime(c, d), n = sessionAt(c, d), lab = n > 0 ? planLabel(c.plan, n) : "";
