@@ -466,7 +466,8 @@ body.hs-open { overflow: hidden; }
 .toast { pointer-events: auto; box-shadow: 0 8px 24px rgba(40,90,120,.25); background: var(--hero); color: var(--on-hero); border-radius: 10px; padding: 10px 14px; max-width: 480px; width: 100%; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .toast button { background: none; border: 0; color: var(--on-hero); text-decoration: underline; cursor: pointer; font-size: 13px; }
 .hv-count { font-size: .62em; font-weight: 500; color: var(--muted); }
-@media (min-width: 980px) { .hv-jump { display: none; } }
+#hvListPage { scroll-margin-top: 64px; }
+@media (min-width: 980px) { .hv-jump { display: none; } #coursePage { flex: none; max-height: 42%; overflow-y: auto; } .col > #hvListPage.page.grow { flex: 1 0 auto; min-height: 360px; overflow: visible; } }
 @media (prefers-reduced-motion: no-preference) { .tab { transition: color .15s, border-color .15s; } }
 /* Điện thoại: tiêu đề gọn một dòng, thanh tab cuộn ngang, nút Chưa xong/Đã xong xuống dưới tên lớp. */
 @media (max-width: 600px) {
@@ -718,7 +719,7 @@ body.hs-open { overflow: hidden; }
     </div>
     </div>
     <div class="col">
-    <div class="page"><div class="head-row"><h2 class="ic ic-bamboo" style="margin:0">Tiến độ các lớp</h2><button class="btn quiet sm" type="button" data-newclass="1">+ Thêm lớp</button></div><div id="courseList"></div></div>
+    <div class="page" id="coursePage"><div class="head-row"><h2 class="ic ic-bamboo" style="margin:0">Tiến độ các lớp</h2><button class="btn quiet sm" type="button" data-newclass="1">+ Thêm lớp</button></div><div id="courseList"></div></div>
     <div class="page grow" id="hvListPage">
       <div class="head-row"><h2 class="ic ic-sprout" style="margin:0">Danh sách học viên <span class="hv-count" id="hvCount"></span></h2></div>
       <details id="studentBox">
