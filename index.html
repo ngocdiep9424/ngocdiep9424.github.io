@@ -2079,9 +2079,7 @@ function reviewText(h, c, date, r) {
   }
   if (cl.length) lines.push("• Trên lớp: " + cl.join(" "));
   if (words.length) lines.push("• Từ cần ôn và luyện viết: " + words.join("; ") + ".");
-  var cy = carryOf(h.id, date, r);
-  if (cy.done.length) lines.push(T("• Ôn lại từ buổi trước: {con} đã nhớ " + cy.done.map(vocabHead).join(", ") + (cy.still.length ? "; còn cần ôn thêm " + cy.still.map(vocabFmt).join("; ") : "") + "."));
-  else if (cy.still.length) lines.push("• Từ các buổi trước cần ôn tiếp: " + cy.still.map(vocabFmt).join("; ") + ".");
+  /* Phần "Ôn lại từ buổi trước" chỉ dùng để chấm trong app, không đưa vào lời nhắn cho gọn (11/12/2026). */
   var ex = (Array.isArray(r.extra) ? r.extra : []).filter(function (k) { return EXTRA[k]; }).map(function (k) { return T(EXTRA[k]); });
   if (ex.length || r.note) lines.push("• " + ex.concat(r.note ? [r.note] : []).join(" "));
   if (s.hwGiven) lines.push("• Bài tập về nhà buổi tới: " + s.hwGiven);
@@ -2095,7 +2093,7 @@ function reviewText(h, c, date, r) {
   if (r.clip === "muon") ask.push("nộp clip bài tập đúng hạn");
   if (SACH[r.sach] && !SACH[r.sach][2]) ask.push("chuẩn bị đủ sách vở trước buổi học");
   if (GHI[r.ghi] && !GHI[r.ghi][2]) ask.push("ghi chép bài đầy đủ trên lớp");
-  if (words.length || cy.still.length) ask.push("luyện viết lại các từ cần ôn");
+  if (words.length) ask.push("luyện viết lại các từ cần ôn");
   if (hq.pinyin === "can" || hq.thanh === "can" || kt.pinyin === "can" || errs.some(function (k) { return HWERR_GROUPS[1][1][k]; })) ask.push("đọc lại phiên âm cùng audio bài học");
   if (k2.can.length) ask.push("ôn lại phần " + joinVi(k2.can));
   lines.push("");
