@@ -336,6 +336,10 @@ body.hs-open { overflow: hidden; }
 .seg.sm button { padding: 3px 9px; font-size: 12px; }
 .seg.wrap { flex-wrap: wrap; justify-content: flex-end; }
 .rv h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 6px 0 2px; text-transform: uppercase; letter-spacing: .05em; }
+.rv details.rv-fold { margin: 6px 0 2px; }
+.rv details.rv-fold > summary { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.rv details.rv-fold > summary .rv-cnt { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--accent); margin-left: 4px; }
+.rv details.rv-fold[open] > summary { margin-bottom: 4px; }
 .task.tc { grid-template-columns: minmax(0, 1fr); border-left: 4px solid var(--tc, transparent); padding-left: 10px; border-radius: 4px; }
 .task.tc[style] { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 10%, transparent), transparent 70%); }
 .trow { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
@@ -2570,6 +2574,11 @@ function chipRow(attr, map, picked, cls) {
     return '<button class="fbtn' + (cls ? " " + cls : "") + '" type="button" ' + attr + '="' + esc(v) + '" aria-pressed="' + (picked(v) ? "true" : "false") + '">' + esc(lab) + "</button>";
   }).join("") + "</div>";
 }
+/* Mục ít dùng trong phần chấm bài tập: gấp lại, bấm mới mở; nhớ mục nào đang mở khi app vẽ lại (11/12/2026). */
+function rvFold(key, title, n, unit, body) {
+  var open = state.rFold && state.rFold[key];
+  return '<details class="rv-fold" data-rfold="' + key + '"' + (open ? " open" : "") + "><summary>" + title + (n ? '<span class="rv-cnt">· ' + n + " " + unit + "</span>" : "") + "</summary>" + body + "</details>";
+}
 function levelGrid(attr, labels, cur) {
   return '<div class="kt-grid">' + Object.keys(labels).map(function (k) {
     return '<div class="kt-row"><span>' + esc(labels[k]) + '</span><div class="seg sm">' + Object.keys(LEVELS).map(function (l) { return '<button type="button" ' + attr + '="' + k + '" data-val="' + l + '" aria-pressed="' + (cur[k] === l) + '">' + LEVELS[l] + "</button>"; }).join("") + "</div></div>";
@@ -2636,8 +2645,8 @@ function renderReview() {
       '<div class="kt-row" style="margin-top:4px"><span>Chép từ vựng</span><div class="seg sm">' + Object.keys(CHEP).map(function (k) { return '<button type="button" data-rchep="' + k + '" aria-pressed="' + (r.chep === k) + '">' + (k === "co" ? "Đã chép" : "Chưa chép") + "</button>"; }).join("") + "</div></div>" +
       segRow("Clip bài tập", "data-rclip", CLIP, r.clip) +
       '<label class="num" style="margin-top:6px">Điểm BTVN <input type="number" inputmode="decimal" min="0" data-rf="hwScore" value="' + esc(r.hwScore == null ? "" : r.hwScore) + '">' + (s.maxHw ? "/" + esc(s.maxHw) : "") + "</label>" +
-      "<h3>Chất lượng bài tập</h3>" + levelGrid("data-rhwq", HWQ, hq) +
-      "<h3>Lỗi trong bài (bấm để chọn)</h3>" + HWERR_GROUPS.map(function (g) { return '<div class="hint" style="margin:4px 0 2px">' + g[0] + "</div>" + chipRow("data-rerr", g[1], function (v) { return errs.indexOf(v) >= 0; }, "err"); }).join("") +
+      rvFold("hwq", "Chất lượng bài tập", Object.keys(hq).filter(function (k) { return HWQ[k] && LEVELS[hq[k]]; }).length, "mục đã chấm", levelGrid("data-rhwq", HWQ, hq)) +
+      rvFold("err", "Lỗi trong bài", errs.filter(function (k) { return HWERR[k]; }).length, "lỗi đã chọn", HWERR_GROUPS.map(function (g) { return '<div class="hint" style="margin:4px 0 2px">' + g[0] + "</div>" + chipRow("data-rerr", g[1], function (v) { return errs.indexOf(v) >= 0; }, "err"); }).join("")) +
       "<h3>Sách vở và ghi chép</h3>" + segRow("Sách vở", "data-rsach", SACH, r.sach) + segRow("Ghi chép bài", "data-rghi", GHI, r.ghi) +
       "<h3>Thái độ trên lớp</h3>" + chipRow("data-rat", ATT, function (v) { return at.indexOf(v) >= 0; }) +
       "<h3>Kiến thức trên lớp</h3>" + levelGrid("data-rkt", SKILLS, kt) +
@@ -2785,6 +2794,10 @@ $("reviewList").addEventListener("click", async function (e) {
   var cp = e.target.closest("[data-rcopy]");
   if (cp) { var t = $("rt-" + cp.dataset.rcopy); copyText(t.value, t); }
 });
+$("reviewList").addEventListener("toggle", function (e) {
+  var k = e.target && e.target.dataset && e.target.dataset.rfold;
+  if (k) { state.rFold = state.rFold || {}; state.rFold[k] = e.target.open; }
+}, true);
 $("attList").addEventListener("click", function (e) {
   var b = e.target.closest("[data-att]");
   if (!b) return;
