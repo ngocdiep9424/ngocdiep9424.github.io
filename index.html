@@ -877,6 +877,8 @@ var HWERR_GROUPS = [
   ["Câu, bài", { trattu: "Sai trật tự câu", luongtu: "Thiếu, sai lượng từ", nghia: "Hiểu sai nghĩa", botrong: "Bỏ trống câu" }]
 ];
 var HWERR = {}; HWERR_GROUPS.forEach(function (g) { Object.assign(HWERR, g[1]); });
+/* Nhóm lỗi không hiện trong phần chấm nữa (11/12/2026: bỏ nhóm Phiên âm). Dữ liệu cũ vẫn giữ; buổi cũ đã chọn lỗi nhóm này thì vẫn hiện để bỏ chọn được. */
+var HWERR_HIDDEN = { "Phiên âm": 1 };
 var CHEP = { co: "Đã chép từ vựng", chua: "Chưa chép từ vựng" };
 /* Sách vở, ghi chép bài trên lớp và clip bài tập về nhà: [nhãn nút, câu nhận xét, tốt?, chữ ngắn cho bảng]. */
 var SACH = { du: ["Đủ", "mang đủ sách vở", 1, "Đủ sách vở"], thieusach: ["Quên sách", "quên mang sách", 0, "Quên sách"], thieuvo: ["Quên vở", "quên mang vở", 0, "Quên vở"], khong: ["Không mang", "không mang sách vở", 0, "Không mang sách vở"] };
@@ -2646,7 +2648,7 @@ function renderReview() {
       segRow("Clip bài tập", "data-rclip", CLIP, r.clip) +
       '<label class="num" style="margin-top:6px">Điểm BTVN <input type="number" inputmode="decimal" min="0" data-rf="hwScore" value="' + esc(r.hwScore == null ? "" : r.hwScore) + '">' + (s.maxHw ? "/" + esc(s.maxHw) : "") + "</label>" +
       rvFold("hwq", "Chất lượng bài tập", Object.keys(hq).filter(function (k) { return HWQ[k] && LEVELS[hq[k]]; }).length, "mục đã chấm", levelGrid("data-rhwq", HWQ, hq)) +
-      rvFold("err", "Lỗi trong bài", errs.filter(function (k) { return HWERR[k]; }).length, "lỗi đã chọn", HWERR_GROUPS.map(function (g) { return '<div class="hint" style="margin:4px 0 2px">' + g[0] + "</div>" + chipRow("data-rerr", g[1], function (v) { return errs.indexOf(v) >= 0; }, "err"); }).join("")) +
+      rvFold("err", "Lỗi trong bài", errs.filter(function (k) { return HWERR[k]; }).length, "lỗi đã chọn", HWERR_GROUPS.filter(function (g) { return !HWERR_HIDDEN[g[0]] || errs.some(function (k) { return g[1][k]; }); }).map(function (g) { return '<div class="hint" style="margin:4px 0 2px">' + g[0] + "</div>" + chipRow("data-rerr", g[1], function (v) { return errs.indexOf(v) >= 0; }, "err"); }).join("")) +
       "<h3>Sách vở và ghi chép</h3>" + segRow("Sách vở", "data-rsach", SACH, r.sach) + segRow("Ghi chép bài", "data-rghi", GHI, r.ghi) +
       "<h3>Thái độ trên lớp</h3>" + chipRow("data-rat", ATT, function (v) { return at.indexOf(v) >= 0; }) +
       "<h3>Kiến thức trên lớp</h3>" + levelGrid("data-rkt", SKILLS, kt) +
