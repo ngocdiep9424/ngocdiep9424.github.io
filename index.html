@@ -342,8 +342,9 @@ body.hs-open { overflow: hidden; }
 .rv details.rv-fold[open] > summary { margin-bottom: 4px; }
 .task.tc { grid-template-columns: minmax(0, 1fr); border-left: 4px solid var(--tc, transparent); padding-left: 10px; border-radius: 4px; }
 .task.tc[style] { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 10%, transparent), transparent 70%); }
-.trow { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
-.trow .title { flex: 1; min-width: 0; }
+.trow { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: flex-start; justify-content: space-between; }
+.trow .title { flex: 1 1 11em; min-width: 0; }
+.trow .seg { max-width: 100%; flex-wrap: wrap; }
 .seg.status { flex: none; }
 .seg.status button[data-val="1"][aria-pressed="true"] { background: #4f9d74; }
 .seg.status button[data-val="0"][aria-pressed="true"] { background: #c99a1e; }
