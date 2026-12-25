@@ -3239,8 +3239,11 @@ function levelGrid(attr, labels, cur) {
     return '<div class="kt-row"><span>' + esc(labels[k]) + '</span><div class="seg sm">' + Object.keys(LEVELS).map(function (l) { return '<button type="button" ' + attr + '="' + k + '" data-val="' + l + '" aria-pressed="' + (cur[k] === l) + '">' + LEVELS[l] + "</button>"; }).join("") + "</div></div>";
   }).join("") + "</div>";
 }
+var SESS_KEY = "", HINTS = null;
 function fillSession(c, date) {
-  var s = c ? sessionOf(c.id, date) : {}, a = c ? autoContent(c, rvN(c, date)) : null;
+  var s = c ? sessionOf(c.id, date) : {}, a = c ? autoContent(c, rvN(c, date)) : null, sk = (c ? c.id : "") + "|" + date;
+  if (!HINTS) HINTS = { vocabHint: $("vocabHint").innerHTML, patHint: $("patHint").innerHTML };
+  if (sk !== SESS_KEY) { SESS_KEY = sk; Object.keys(HINTS).forEach(function (id) { $(id).innerHTML = HINTS[id]; }); }
   var auto = !s.vocab && a && a.vocab.length;
   [["sVocab", s.vocab ? normVocab(s.vocab) : (a ? a.vocab.map(vocabFmt).join("\n") : "")], ["sPattern", s.pattern ? normPattern(s.pattern) : (a ? normPattern(a.pattern.join("\n")) : "")], ["sHwGiven", s.hwGiven || ""], ["sMaxTest", s.maxTest || ""], ["sMaxHw", s.maxHw || ""]].forEach(function (p) {
     var el = $(p[0]); if (el && document.activeElement !== el) el.value = p[1];
