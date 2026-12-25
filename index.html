@@ -389,6 +389,7 @@ body.hs-open { overflow: hidden; }
 .ai-items b { font-size: 13px; font-weight: 600; color: var(--muted); padding-top: 1px; }
 .ai-items s { color: var(--danger); } .ai-items small { display: block; color: var(--muted); font-size: 13px; }
 .ai-unsure { font-size: 14px; border-top: 1px solid var(--line); padding-top: 8px; margin: 4px 0; }
+.ai-uns { margin: 0 0 8px; padding-left: 18px; font-size: 14px; }
 .ai-steps { margin: 0 0 12px; padding-left: 20px; font-size: 14.5px; line-height: 1.6; }
 .ai-foot { margin: 0; }
 .ai-res .num { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .ai-res .num input { width: 84px; }
@@ -3347,7 +3348,7 @@ function aiResultHtml(o) {
     '<label class="num" style="margin-top:8px">Điểm BTVN <input id="aiScore" type="number" inputmode="decimal" min="0" value="' + esc(o.score == null ? "" : o.score) + '">/' + esc(s.maxHw || 10) + (o.saved ? "" : " <span>(AI gợi ý, chị xem lại)</span>") + "</label>" +
     "<h4 style=\"margin-top:14px\">Lỗi trong bài (" + o.items.length + ")</h4>" +
     (o.items.length ? '<ul class="ai-items">' + o.items.map(function (x, i) { return '<li><b>' + esc(x.where) + '</b><span><s>' + esc(x.wrote) + "</s> → <strong>" + esc(x.fix) + "</strong>" + (x.why ? "<small>" + esc(x.why) + "</small>" : "") + '</span><button class="link" type="button" data-aidrop="' + i + '" aria-label="Bỏ lỗi ' + esc(x.where) + '">Bỏ</button></li>'; }).join("") + "</ul>" : '<p class="hint">Không thấy lỗi nào.</p>') +
-    (o.unsure && o.unsure.length ? '<p class="ai-unsure"><b>AI đọc chưa rõ, chị xem lại trên bài:</b> ' + esc(o.unsure.join("; ")) + "</p>" : "") +
+    (o.unsure && o.unsure.length ? '<p class="ai-unsure"><b>Chưa chắc, chị nhìn lại trên bài:</b>' + "</p><ul class=\"ai-uns\">" + o.unsure.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
     (o.keys && o.keys.length ? '<p class="hint">Khi lưu, app chọn thêm ở mục "Lỗi trong bài": ' + esc(o.keys.map(function (k) { return lowerFirst(map[k]); }).join(", ")) + ".</p>" : "") +
     '<div class="actions" style="margin-top:10px"><button class="btn" type="button" data-ai="save">Lưu vào buổi học</button><button class="btn quiet" type="button" data-ai="copy">Chép lời nhận xét</button></div></section>';
 }
@@ -3366,7 +3367,7 @@ async function aiAdd(files) {
     var url = URL.createObjectURL(list[i]);
     try {
       var im = new Image(); im.src = url; await im.decode();
-      var k = Math.min(1, 1800 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement("canvas");
+      var k = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement("canvas");
       cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
       cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
       me.photos.push({ img: cv, boxes: [] }); me.cur = me.photos.length - 1; me.ok = false;
@@ -3403,9 +3404,12 @@ function aiPrompt(me) {
   if (n > 1 && planLabel(c.plan, n - 1)) ctx.push("Bài buổi trước: " + planLabel(c.plan, n - 1));
   if (planLabel(c.plan, n)) ctx.push("Bài buổi này: " + planLabel(c.plan, n));
   if (prev) ctx.push("Bài tập đã giao: " + prev.hwGiven);
-  var v = (prev ? vocabOf(c, prev.date) : []).concat(vocabOf(c, me.date)).slice(0, 40); if (v.length) ctx.push("Từ vựng: " + v.join("; "));
+  var v = (prev ? vocabOf(c, prev.date) : []).concat(vocabOf(c, me.date)).slice(0, 40); if (v.length) ctx.push("Từ vựng: " + v.map(aiNoPinyin).join("; "));
   return {
     sys: "Bạn giúp một cô giáo tiếng Trung người Việt chấm ảnh bài tập về nhà. Cô sẽ đọc lại và sửa trước khi dùng.\n" +
+      "- Mỗi trang gồm 1 ảnh cả trang và 3 ảnh phóng to từ trên xuống, có phần chồng nhau. Đọc dấu thanh trên ảnh phóng to; đừng tính một câu hai lần.\n" +
+      "- Việc đầu tiên là rows: " + AI_READ + "\n" +
+      "- Sau đó mới chấm, và chấm theo đúng những gì đã chép ở rows.\n" +
       "- Chỉ nêu lỗi nhìn thấy rõ trong ảnh. Chữ mờ, bị che hoặc không chắc thì ghi vào unsure, không đoán và không tính là lỗi.\n" +
       "- Phân biệt chữ in sẵn của đề, dấu chấm của cô và chữ học sinh viết. Chỉ chấm chữ học sinh viết.\n" +
       "- Kiểm tra chữ Hán, phiên âm, dấu thanh, nghĩa, trật tự câu và câu bỏ trống. Không nhận xét thứ tự nét vì ảnh không cho biết.\n" +
@@ -3418,15 +3422,97 @@ function aiPrompt(me) {
     user: (ctx.length ? ctx.join("\n") + "\n" : "") + (me.note ? "Cô dặn thêm: " + me.note + "\n" : "") + "Chấm bài tập trong " + me.photos.length + " ảnh sau, theo thứ tự trang."
   };
 }
+/* Bắt lỗi phiên âm (25/12/2026): AI hay "đọc hộ" gāoxīng thành gāoxìng. Vì vậy AI chỉ chép nguyên văn, đọc hai lượt độc lập,
+   còn đúng sai do app so với từ điển. Hai lượt đọc khác nhau thì đưa vào mục cần chị xem lại, không tự kết luận. */
+var AI_READ = "chép lại nguyên văn từng chỗ học sinh viết phiên âm, đủ mọi câu, kể cả câu đúng. where là số câu, ví dụ \"Câu 3\"; hanzi là chữ Hán mà phiên âm đó đọc; pinyin là đúng từng chữ cái và dấu nhìn thấy, giữ nguyên lỗi, TUYỆT ĐỐI không sửa theo cách đọc đúng; tones là hình dấu của từng âm tiết, cách nhau dấu cách: 1 nét ngang, 2 nét đi lên, 3 nét võng, 4 nét đi xuống, 0 không có dấu. Không có phiên âm thì để danh sách trống.";
+function aiNoPinyin(line) { var m = /^([^a-zA-Zà-ỹÀ-Ỹāēīōūǖǎěǐǒǔǚǜ:：]+)[^:：]*[:：]\s*(.*)$/.exec(line); return m ? m[1].trim() + ": " + m[2] : (line.match(/[㐀-鿿]+/g) || []).join(""); }
+function aiRowSchema() { var S = { type: "string" }; return { type: "array", items: { type: "object", properties: { where: S, hanzi: S, pinyin: S, tones: S }, propertyOrdering: ["where", "hanzi", "pinyin", "tones"], required: ["where", "hanzi", "pinyin", "tones"] } }; }
+function pyKey(t) { return String(t || "").normalize("NFC").toLowerCase().replace(/ɑ/g, "a").replace(/ɡ/g, "g").replace(/[ăĕĭŏŭ]/g, function (c) { return "ǎěǐǒǔ"["ăĕĭŏŭ".indexOf(c)]; }).replace(/[^a-zà-ÿāēīōūǎěǐǒǔǖǘǚǜ]/g, ""); }
+function pyBare(k) { return k.normalize("NFD").replace(/[\u0300\u0301\u0304\u030c]/g, "").normalize("NFC"); }
+function pyTones(k) { return Array.from(k).map(toneOf).filter(function (t) { return t < 5; }).join(""); }
+/* So một cách viết với một cách đọc đúng: ok | soft (có thể chấp nhận, chị quyết) | tone | miss | spell */
+function pyCompare(w, e) {
+  if (w === e) return "ok";
+  if (pyBare(w) !== pyBare(e)) return "spell";
+  var a = Array.from(w), b = Array.from(e), res = "soft";
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] === b[i]) continue;
+    var x = toneOf(a[i]), y = toneOf(b[i]);
+    if (y === 5 || (y === 3 && x === 2)) continue;
+    if (x === 5) { if (res === "soft") res = "miss"; } else res = "tone";
+  }
+  return res;
+}
+/* Các cách đọc chấp nhận được của một từ hoặc câu: bản trong từ vựng của buổi, bản app tự ghép, các âm khác trong từ điển. */
+async function aiReadings(hz, book) {
+  var out = book[hz] ? [book[hz]] : [], seg = await segmentHz(hz), alts = [""];
+  if (seg.some(function (x) { return !x.e; })) return out;
+  out.push(await pinyinOf(hz));
+  /* 一, 不 viết dấu gốc hay dấu biến điệu đều được; 个 viết gè hay ge đều được. */
+  seg.forEach(function (x) { var rs = x.e[2].reduce(function (a, r) { return a.concat([r], /一/.test(x.w) ? [r.replace(/y[īíì](?= |$)/, "yī"), r.replace(/y[īíì](?= |$)/, "yí"), r.replace(/y[īíì](?= |$)/, "yì")] : [], /不/.test(x.w) ? [r.replace(/b[ùú](?= |$)/, "bù"), r.replace(/b[ùú](?= |$)/, "bú")] : []); }, []);
+    if (/个/.test(x.w)) rs = rs.concat(rs.map(function (r) { return r.replace(/g[eè]$/, "ge"); }), rs.map(function (r) { return r.replace(/g[eè]$/, "gè"); }));
+    rs = rs.filter(function (r, i) { return rs.indexOf(r) === i; }); alts = alts.reduce(function (a, h) { return a.concat(rs.map(function (r) { return h + (h ? " " : "") + r; })); }, []).slice(0, 32); });
+  return out.concat(alts);
+}
+function aiBook(cid, date) {
+  var c = state.classes.filter(function (x) { return x.id === cid; })[0], b = {};
+  state.sessions.filter(function (s) { return s.classId === cid && s.date <= date; }).map(function (s) { return s.date; }).concat([date]).forEach(function (d) {
+    vocabOf(c, d).forEach(function (l) { var m = /^([㐀-鿿]+)\s+([^:：]+)[:：]/.exec(l); if (m && isPinyin(m[2])) b[m[1]] = m[2].trim(); });
+  });
+  return b;
+}
+async function aiJudge(hz, written, reads) {
+  var w = pyKey(written), rank = { ok: 0, soft: 1, miss: 2, tone: 2, spell: 3 }, best = null;
+  reads.forEach(function (e) { var v = pyCompare(w, pyKey(e)); if (!best || rank[v] < rank[best.v]) best = { v: v, fix: e }; });
+  return best;
+}
+async function aiCheckPinyin(o, rowsA, rowsB, cid, date) {
+  var book = aiBook(cid, date), map = {}, order = [], added = [], okW = {};
+  function put(rows, who) {
+    (Array.isArray(rows) ? rows : []).slice(0, 80).forEach(function (x) {
+      x = x || {}; var hz = Array.from(String(x.hanzi || "")).filter(function (c) { return HZ.test(c); }).join(""), k = pyKey(x.pinyin); if (!hz || !k || hz.length > 30) return;
+      var num = (/\d+/.exec(x.where) || [""])[0], id = num + "|" + hz;
+      if (!map[id]) { map[id] = { where: String(x.where || "").slice(0, 40), hz: hz, a: null, b: null, dig: "" }; order.push(id); }
+      if (!map[id][who]) { map[id][who] = String(x.pinyin).trim().slice(0, 80); if (who === "a") map[id].dig = String(x.tones || "").replace(/[^1-4]/g, ""); }
+    });
+  }
+  put(rowsA, "a"); put(rowsB, "b");
+  for (var i = 0; i < order.length; i++) {
+    var q = map[order[i]], reads = await aiReadings(q.hz, book); if (!reads.length) continue;
+    var ja = q.a ? await aiJudge(q.hz, q.a, reads) : null, jb = q.b ? await aiJudge(q.hz, q.b, reads) : null, main = ja || jb;
+    var bad = function (j) { return j && j.v !== "ok" && j.v !== "soft"; };
+    var clash = q.a && q.dig !== pyTones(pyKey(q.a)), same = !q.a || !q.b || pyKey(q.a) === pyKey(q.b);
+    var label = (q.where ? q.where + ", " : "") + q.hz;
+    if (bad(ja) && !clash && same) added.push({ where: q.where || q.hz, wrote: q.a, fix: ja.fix, why: q.hz + ": " + (ja.v === "miss" ? "thiếu dấu thanh" : ja.v === "tone" ? "sai dấu thanh" : "viết sai phiên âm"), hz: q.hz });
+    else if (bad(ja) || bad(jb) || (clash && same)) o.unsure.push(label + ": " + (same ? "chưa rõ dấu thanh con viết, " : "con viết \"" + q.a + "\" hay \"" + q.b + "\"? ") + "đúng là " + main.fix);
+    else if (main.v === "soft") o.unsure.push(label + ": con viết \"" + (q.a || q.b) + "\", từ điển ghi " + main.fix);
+    else if (main.v === "ok" && same) okW[pyKey(q.a || q.b)] = 1;
+  }
+  /* AI báo sai ở chỗ phiên âm mà từ điển thấy đúng thì chỉ nhắc xem lại, tránh chấm oan. */
+  o.items = o.items.filter(function (x) { if (!okW[pyKey(x.wrote)] || /[㐀-鿿]/.test(x.wrote) || !isPinyin(x.wrote)) return true; o.unsure.push(x.where + ": AI chê \"" + x.wrote + "\" nhưng từ điển thấy đúng"); return false; });
+  var fresh = added.filter(function (x) { return !o.items.some(function (y) { return pyKey(y.wrote).indexOf(pyKey(x.wrote)) >= 0 && (/\d+/.exec(y.where) || [""])[0] === (/\d+/.exec(x.where) || [""])[0]; }); });
+  o.items = o.items.concat(fresh);
+  var no = function (x) { return Number((/\d+/.exec(x.where) || [999])[0]); }; o.items.sort(function (a, b) { return no(a) - no(b); });
+  var say = fresh.filter(function (x) { return pyKey(o.message).indexOf(pyKey(x.fix)) < 0; }).slice(0, 2);
+  if (say.length) { var more = " " + (AI && AI.hv ? "Em" : "Con") + " sửa lại phiên âm: " + say.map(function (x) { return x.hz + " là " + x.fix; }).join(", ") + "."; if ((o.message + more).length <= 600) o.message += more; }
+  o.unsure = o.unsure.slice(0, 14);
+}
+/* Cả trang (thu nhỏ) và 3 dải phóng to; cắt từ ảnh đã che nên phần che vẫn kín ở mọi ảnh. */
+function aiCuts(p) {
+  var full = aiPaint(p), W = full.width, H = full.height, out = [];
+  function cut(y, h, max) { var k = Math.min(1, max / Math.max(W, h)), c = document.createElement("canvas"); c.width = Math.round(W * k); c.height = Math.round(h * k); c.getContext("2d").drawImage(full, 0, y, W, h, 0, 0, c.width, c.height); out.push({ inlineData: { mimeType: "image/jpeg", data: c.toDataURL("image/jpeg", 0.85).split(",")[1] } }); }
+  cut(0, H, 1600); [0, 0.31, 0.62].forEach(function (f) { cut(Math.round(H * f), Math.round(H * 0.38), 2000); });
+  return out;
+}
 function aiSchema() {
   var S = { type: "string" };
   return { type: "object", properties: {
-    readable: { type: "boolean" }, items: { type: "array", items: { type: "object", properties: { where: S, wrote: S, fix: S, why: S }, required: ["where", "wrote", "fix", "why"] } },
+    readable: { type: "boolean" }, rows: aiRowSchema(), items: { type: "array", items: { type: "object", properties: { where: S, wrote: S, fix: S, why: S }, required: ["where", "wrote", "fix", "why"] } },
     unsure: { type: "array", items: S }, keys: { type: "array", items: { type: "string", enum: Object.keys(aiErrKeys()).filter(function (k) { return k !== "thutu"; }) } },
-    score: { type: ["number", "null"] }, message: S }, required: ["readable", "items", "unsure", "keys", "score", "message"] };
+    score: { type: ["number", "null"] }, message: S }, propertyOrdering: ["readable", "rows", "items", "unsure", "keys", "score", "message"], required: ["readable", "rows", "items", "unsure", "keys", "score", "message"] };
 }
 async function aiCall(model, body) {
-  var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 90000), r, j;
+  var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 120000), r, j;
   try {
     r = await fetch(AI_URL + "/" + model + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": aiKey() }, body: JSON.stringify(body), signal: ctl.signal });
     j = await r.json().catch(function () { return {}; });
@@ -3457,18 +3543,26 @@ function aiClean(o) {
 async function aiRun() {
   var me = AI; if (!me || me.busy || !me.ok || !me.photos.length) return;
   if (!aiKey()) { me.setup = true; aiRender(); return; }
-  aiKeep(); me.busy = true; aiRender(); aiStatus("AI đang đọc bài, thường mất khoảng 10 đến 30 giây…");
-  var p = aiPrompt(me), parts = [{ text: p.user }], out = null, err = null, used = "";
-  me.photos.forEach(function (x) { parts.push({ inlineData: { mimeType: "image/jpeg", data: aiPaint(x).toDataURL("image/jpeg", 0.85).split(",")[1] } }); });
-  var body = { systemInstruction: { parts: [{ text: p.sys }] }, contents: [{ role: "user", parts: parts }], generationConfig: { responseMimeType: "application/json", responseJsonSchema: aiSchema() } };
+  aiKeep(); me.busy = true; aiRender(); aiStatus("AI đang đọc bài, thường mất khoảng 15 đến 40 giây…");
+  var p = aiPrompt(me), parts = [{ text: p.user }], out = null, err = null, used = 0;
+  var pics = []; me.photos.forEach(function (x, i) { pics.push({ text: "Trang " + (i + 1) + ":" }); pics = pics.concat(aiCuts(x)); });
+  var body = { systemInstruction: { parts: [{ text: p.sys }] }, contents: [{ role: "user", parts: parts.concat(pics) }], generationConfig: { responseMimeType: "application/json", responseJsonSchema: aiSchema() } };
+  /* Lượt đọc thứ hai: bản nhẹ (nhiều lượt miễn phí), không biết bài học hay từ vựng nên không đoán theo đáp án. Lỗi thì bỏ qua. */
+  var read2 = aiCall(AI_MODELS[1], { contents: [{ role: "user", parts: [{ text: "Mỗi trang gồm 1 ảnh cả trang và 3 ảnh phóng to. Đây chỉ là việc chép, không phải chấm bài. rows: " + AI_READ }].concat(pics) }],
+    generationConfig: { responseMimeType: "application/json", responseJsonSchema: { type: "object", properties: { rows: aiRowSchema() }, required: ["rows"] }, thinkingConfig: { thinkingLevel: "low" } } }).catch(function () { return null; });
   for (var i = 0; i < AI_MODELS.length && !out; i++) {
-    try { out = await aiCall(AI_MODELS[i], body); used = i ? " Lượt này dùng bản Gemini nhẹ, chị xem kỹ hơn giúp nhé." : ""; }
+    try { out = await aiCall(AI_MODELS[i], body); used = i; }
     catch (x) { err = x && x.kind ? x : { kind: "other" }; if (err.kind !== "quota" && err.kind !== "busy") break; }
+  }
+  var fine = null, second = out ? await read2 : null, dictBad = false;
+  if (out && out.readable !== false && AI === me) {
+    fine = aiClean(out); fine.model = AI_MODELS[used];
+    try { await aiCheckPinyin(fine, out.rows, second && second.rows, me.cid, me.date); } catch (x) { dictBad = true; }
   }
   me.busy = false;
   if (AI !== me) return;
   aiKeep();
-  if (out && out.readable !== false) { me.res = aiClean(out); aiRender(); aiStatus("Đây là bản nháp, chị xem lại rồi hãy lưu hoặc gửi." + used); $("aiMsg").scrollIntoView({ block: "center" }); return; }
+  if (fine) { me.res = fine; aiRender(); aiStatus("Đây là bản nháp, chị xem lại rồi hãy lưu hoặc gửi. " + (used ? "Lượt này dùng bản Gemini nhẹ, chị xem kỹ hơn giúp nhé." : "Lượt này dùng bản Gemini tốt.") + (dictBad ? " Chưa so được phiên âm với từ điển, chị xem kỹ dấu thanh." : second ? "" : " Chỉ đọc được một lượt, chị xem kỹ dấu thanh.")); $("aiMsg").scrollIntoView({ block: "center" }); return; }
   aiRender(); aiStatus(out ? "AI không đọc được bài trong ảnh. Chị chụp lại gần và rõ hơn nhé." : AI_ERR[err.kind], true);
 }
 async function aiSave() {
@@ -3477,7 +3571,7 @@ async function aiSave() {
   if ($("rDate").value !== me.date || $("rClass").value !== me.cid) { aiStatus("Lớp hoặc ngày đã đổi. Chị đóng khung này và mở lại.", true); return; }
   if (sc !== "" && !(Number(sc) >= 0 && Number(sc) <= max)) { aiStatus("Điểm phải từ 0 đến " + max + ".", true); return; }
   if (!o.saved && r.hwNote && r.hwNote !== msg && !confirm("Buổi này đã có nhận xét riêng về bài tập. Thay bằng bản mới?")) return;
-  var patch = { hwNote: msg, hwScore: sc, hwAi: { items: o.items, keys: o.saved ? (r.hwAi && r.hwAi.keys) || [] : (o.keys || []).filter(function (k) { return (r.hwErr || []).indexOf(k) < 0; }), at: new Date().toISOString() } };
+  var patch = { hwNote: msg, hwScore: sc, hwAi: { model: o.model || (r.hwAi && r.hwAi.model) || "", items: o.items.map(function (x) { return { where: x.where, wrote: x.wrote, fix: x.fix, why: x.why }; }), keys: o.saved ? (r.hwAi && r.hwAi.keys) || [] : (o.keys || []).filter(function (k) { return (r.hwErr || []).indexOf(k) < 0; }), at: new Date().toISOString() } };
   if (o.keys && o.keys.length) patch.hwErr = (Array.isArray(r.hwErr) ? r.hwErr : []).concat(o.keys).filter(function (k, i, a) { return a.indexOf(k) === i; });
   state.reviewEdited = true; $("rStatus").textContent = "";
   await saveReview(me.sid, patch);
@@ -3895,7 +3989,7 @@ var DICT_PARTS = {};
 function dictPart(ch) {
   var i = ch.codePointAt(0) % 16;
   if (!DICT_PARTS[i]) DICT_PARTS[i] = fetch("/dict/cv-" + (i < 10 ? "0" : "") + i + ".tsv").then(function (r) { if (!r.ok) throw new Error("dict"); return r.text(); }).then(function (t) {
-    var m = new Map(); t.split("\n").forEach(function (l) { if (!l || l.charAt(0) === "#") return; var a = l.split("\t"); m.set(a[0], [a[1].split("|")[0], a[2] || ""]); }); return m;
+    var m = new Map(); t.split("\n").forEach(function (l) { if (!l || l.charAt(0) === "#") return; var a = l.split("\t"); m.set(a[0], [a[1].split("|")[0], a[2] || "", a[1].split("|")]); }); return m;
   }).catch(function (x) { delete DICT_PARTS[i]; throw x; });
   return DICT_PARTS[i];
 }
