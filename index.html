@@ -223,7 +223,35 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
 .lp-conflict { border: 1px solid #e6b96a; background: #fff6e2; color: #5b4310; border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; font-size: 13.5px; }
 .lp-conflict .actions { margin-top: 6px; }
 .pdsec textarea.lp-ta { width: 100%; min-height: 60px; font-size: 14px; line-height: 1.5; resize: vertical; }
-.pdnav { display: flex; gap: 8px; margin-top: 6px; }
+.pdnav { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+/* Khung YCT/HSK 25/12/2026: giáo án theo mục, buổi ôn và kiểm tra có màu riêng. */
+:root { --ms-on: #6b4fb3; --ms-kt: #c2185b; }
+.ms-on { --ms: var(--ms-on); } .ms-kt { --ms: var(--ms-kt); }
+.chip.ms { background: var(--ms); color: #fff; }
+.row.ms-on, .row.ms-kt, .row.pg.ms-on, .row.pg.ms-kt { background: color-mix(in srgb, var(--ms) 13%, transparent); outline: 1px solid color-mix(in srgb, var(--ms) 45%, transparent); outline-offset: -1px; }
+.lpk .pdsec, .lpk details { border-top: 1px solid var(--line); padding-top: 10px; margin: 0 0 10px; }
+.lpk .pdsec div { white-space: normal; }
+.lpk details > summary { font-size: 14px; }
+.lpk h4 { text-transform: none; letter-spacing: 0; font-size: 14px; }
+.lpk p { margin: 0 0 5px; line-height: 1.55; font-size: 14px; overflow-wrap: anywhere; }
+.lpk .lp-goal { border-top: 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
+.lp-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.lp-links a { text-decoration: none; }
+.lpt { width: 100%; border-collapse: collapse; margin: 0 0 8px; font-size: 14px; }
+.lpt th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
+.lpt td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.45; overflow-wrap: anywhere; }
+.lpt .zh { width: 34%; font-size: 18px; font-weight: 500; }
+.lpt .py { width: 30%; color: var(--accent); }
+.lpt .eg { color: var(--muted); font-size: 13px; padding-top: 0; }
+.lpt tr.has-eg td { border-bottom: 0; }
+.lpt.sub { margin-left: 10px; width: calc(100% - 10px); } .lpt.sub .zh { font-size: 16px; }
+.ses-list { display: grid; gap: 4px; }
+.ses { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; padding: 6px 8px; border-radius: 6px; border: 0; border-bottom: 1px solid var(--line); font-size: 14px; background: none; text-align: left; width: 100%; color: var(--ink); }
+button.ses { cursor: pointer; }
+.ses small { color: var(--muted); display: block; }
+.ses.ms-on, .ses.ms-kt { background: color-mix(in srgb, var(--ms) 13%, transparent); box-shadow: inset 3px 0 0 var(--ms); }
+.khung-box { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.khung-box p { margin: 0 0 4px; } .khung-box .ses-list { max-height: 320px; overflow: auto; }
 .bar { height: 7px; border-radius: 4px; background: var(--accent-soft); overflow: hidden; margin: 6px 0 4px; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
 .rv { padding: 12px 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
@@ -498,6 +526,11 @@ body.hs-open { overflow: hidden; }
   .card, .panel { padding-inline: 14px; }
   dialog.plandlg { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; border-radius: 0; }
   .pdbody { max-height: calc(100dvh - 120px); }
+  .lpt:not(.sub) thead { display: none; }
+  .lpt tr { display: block; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .lpt td, .lpt .zh, .lpt .py { display: block; width: auto; padding: 0; border: 0; }
+  .lpt .py, .lpt .py + td { display: inline; } .lpt .py:not(:empty)::after { content: " · "; color: var(--muted); }
+  .lpt tr.has-eg { border-bottom: 0; padding-bottom: 0; }
   #bgText { min-height: calc(100dvh - 130px); }
 }
 
@@ -650,23 +683,27 @@ body.hs-open { overflow: hidden; }
           <fieldset class="days"><legend>Học vào các thứ</legend><div class="filters">
             <label class="check"><input type="checkbox" name="cDays" value="1">T2</label><label class="check"><input type="checkbox" name="cDays" value="2">T3</label><label class="check"><input type="checkbox" name="cDays" value="3">T4</label><label class="check"><input type="checkbox" name="cDays" value="4">T5</label><label class="check"><input type="checkbox" name="cDays" value="5">T6</label><label class="check"><input type="checkbox" name="cDays" value="6">T7</label><label class="check"><input type="checkbox" name="cDays" value="0">CN</label>
           </div></fieldset>
-          <label for="cLpTab">Tab giáo án chi tiết (tên tab trong file TeachingPlan, hoặc gc11)<input id="cLpTab" type="text" placeholder="VD: gc3, hsk1, yct4, gc11"></label>
-          <label for="cTimes">Giờ riêng theo thứ (nếu có ngày học giờ khác)<input id="cTimes" type="text" placeholder="VD: T7 17:00-18:00, CN 17:00-18:00"></label>
+          <label for="cStartDate" id="cStartDateL">Ngày bắt đầu khóa<input id="cStartDate" type="date"></label>
+          <div class="khung-box" id="cKhung" aria-live="polite"></div>
+          <details id="cMore"><summary>Tùy chọn khác</summary>
           <div class="two">
-            <label for="cBase">Buổi tới là buổi số<input id="cBase" type="number" min="1" max="200" placeholder="Bỏ trống nếu không theo khóa"></label>
-            <label for="cTotal">Tổng số buổi của khóa<input id="cTotal" type="number" min="1" max="200" value="24"></label>
+            <label for="cPer">Khung bài học<select id="cPer"><optgroup label="Khung chương trình"><option value="yct1 moi">YCT 1 (24 buổi)</option><option value="yct2 moi">YCT 2 (24 buổi)</option><option value="yct3 moi">YCT 3 (24 buổi)</option><option value="yct4 moi">YCT 4 (24 buổi)</option><option value="yct5 moi">YCT 5 (30 buổi)</option><option value="yct6 moi">YCT 6 (30 buổi)</option><option value="hsk1 moi">HSK 1 (36 buổi)</option><option value="hsk2 moi">HSK 2 (36 buổi)</option><option value="hsk3 moi">HSK 3 (42 buổi)</option></optgroup><optgroup label="Tự chia bài"><option value="">Không chia theo bài</option><option value="1">Mỗi bài 1 buổi</option><option value="2">Mỗi bài 2 buổi</option><option value="3">Mỗi bài 3 buổi</option></optgroup></select></label>
+            <label for="cLessons">Số bài (khi tự chia bài)<input id="cLessons" type="number" min="1" max="80" placeholder="VD: 15"></label>
+            <label for="cTotal">Tổng số buổi (khi không chia bài)<input id="cTotal" type="number" min="1" max="200" value="24"></label>
           </div>
+          <p class="hint" style="font-size:12px;color:var(--muted);margin:0">Lớp đang học dở: điền buổi tới là buổi số mấy, hoặc bài mấy. Lớp mới thì bỏ trống.</p>
           <div class="two">
-            <label for="cLessons">Số bài của giáo trình<input id="cLessons" type="number" min="1" max="80" placeholder="VD: 15"></label>
-            <label for="cPer">Mỗi bài học / giáo án<select id="cPer"><option value="">Không chia theo bài</option><option value="1">1 buổi</option><option value="2">2 buổi</option><option value="3">3 buổi</option><optgroup label="Giáo án YEYE có sẵn"><option value="hsk1">HSK 1 (36 buổi)</option><option value="hsk2">HSK 2 (36 buổi)</option><option value="hsk3">HSK 3 (42 buổi)</option><option value="yct1">YCT 1 (24 buổi)</option><option value="yct2">YCT 2 (24 buổi)</option><option value="yct3">YCT 3 (24 buổi)</option><option value="yct4">YCT 4 (24 buổi)</option><option value="yct5">YCT 5 (24 buổi)</option><option value="yct6">YCT 6 (24 buổi)</option></optgroup></select></label>
+            <label for="cBase">Buổi tới là buổi số<input id="cBase" type="number" min="1" max="200" placeholder="VD: 7"></label>
             <label for="cNextB">Buổi tới học bài số<input id="cNextB" type="number" min="1" max="80" placeholder="VD: 5"></label>
             <label for="cNextS">Buổi thứ mấy của bài<select id="cNextS"><option value="1">Buổi 1</option><option value="2">Buổi 2</option><option value="3">Buổi 3</option></select></label>
           </div>
-          <p class="hint" style="font-size:12px;color:var(--muted);margin:0">Chia theo bài thì app tự lập danh sách “Bài 1 · Buổi 1, Bài 1 · Buổi 2…” và tự tính tổng số buổi. Khi chuyển sang HSK 2, HSK 3: sửa lớp, chọn trình độ mới, nhập số bài, bài tới là bài 1.</p>
+          <label for="cTimes">Giờ riêng theo thứ (nếu có ngày học giờ khác)<input id="cTimes" type="text" placeholder="VD: T7 17:00-18:00, CN 17:00-18:00"></label>
           <div class="two">
             <label for="cStudent">Học viên riêng (nếu dạy 1 người)<select id="cStudent"><option value="">Không chọn</option></select></label>
           </div>
           <label for="cLink">Link vào lớp (nếu có)<input id="cLink" type="url" placeholder="https://"></label>
+          <label for="cLpTab">Tab giáo án riêng (bỏ trống thì dùng giáo án của khung)<input id="cLpTab" type="text" placeholder="VD: gc3, gc11"></label>
+          </details>
           <div class="actions"><button class="btn" type="submit" id="cSave">Thêm lớp</button><button class="btn quiet" type="button" id="cCancel" hidden>Hủy sửa</button></div>
         </form>
       </details>
@@ -826,6 +863,13 @@ body.hs-open { overflow: hidden; }
       <p>Tải tệp CSV gồm lớp dạy trong 21 ngày tới và công việc có ngày giờ, rồi nhập vào Google Calendar bằng mục Nhập trong Cài đặt.</p>
       <button class="btn" type="button" id="csvBtn">Tải tệp lịch</button>
     </div>
+    <div class="page tool" id="khungTool">
+      <h2 class="ic ic-book">Giáo án theo khung</h2>
+      <p>Mở file Google Sheet “TeachingPlan YCT – HSK (khung mới)”, chọn Tệp → Tải xuống → Microsoft Excel, rồi chọn file đó ở đây. Khi sửa Sheet, làm lại bước này để app có bản mới.</p>
+      <div class="actions"><label class="btn" for="khungFile" style="display:inline-block">Chọn file Excel giáo án</label></div>
+      <input id="khungFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      <p class="status" id="khungStatus" role="status" style="white-space:pre-line"></p>
+    </div>
     <div class="page tool">
       <h2 class="ic ic-box">Sao lưu dữ liệu</h2>
       <p>Lớp dạy, công việc và ghi nhớ đã tự lưu và mở được trên mọi thiết bị khi đăng nhập. Tệp sao lưu là bản dự phòng.</p>
@@ -849,7 +893,7 @@ body.hs-open { overflow: hidden; }
 </div>
 <div id="toasts" aria-live="polite"></div>
 
-<dialog id="planDlg" class="plandlg" aria-labelledby="pdTitle"><div class="pdhead"><div><b id="pdTitle">Giáo án</b><small id="pdSub"></small><div class="pdnav"><button class="link" type="button" id="pdPrev">‹ Buổi trước</button><button class="link" type="button" id="pdNext">Buổi sau ›</button></div></div><button class="btn quiet" type="button" id="pdClose">Đóng</button></div><div class="pdbody" id="pdBody"></div></dialog>
+<dialog id="planDlg" class="plandlg" aria-labelledby="pdTitle"><div class="pdhead"><div><b id="pdTitle">Giáo án</b><small id="pdSub"></small><div class="pdnav"><button class="link" type="button" id="pdPrev">‹ Buổi trước</button><button class="link" type="button" id="pdNext">Buổi sau ›</button><button class="link" type="button" id="pdAll">Các buổi học</button></div></div><button class="btn quiet" type="button" id="pdClose">Đóng</button></div><div class="pdbody" id="pdBody"></div></dialog>
 <dialog id="bigDlg" class="plandlg big-dlg" aria-labelledby="bgTitle"><div class="pdhead"><div><b id="bgTitle">Soạn nội dung</b><small>Bấm Xong là lưu và thu nhỏ lại</small></div><button class="btn" type="button" id="bgDone">Xong</button></div><div class="pdbody"><textarea id="bgText" aria-labelledby="bgTitle"></textarea></div></dialog>
 <div id="hsPage" hidden role="dialog" aria-modal="true" aria-labelledby="hsName"><div class="hs-bar"><button class="btn quiet sm" type="button" id="hsBack">‹ Quay lại</button><span class="hint" id="hsStatus" aria-live="polite"></span><div class="actions"><button class="btn quiet sm" type="button" id="hsImg">Tải ảnh</button><button class="btn quiet sm" type="button" id="hsXlsx">Tải Excel</button><button class="btn quiet sm" type="button" id="hsPrint">In / lưu PDF</button></div></div><div class="hs-body" id="hsBody"></div></div>
 <div id="shotView" hidden><div class="shot-bar"><span class="hint" id="shotHint"></span><button class="btn quiet sm" type="button" id="shotClose">Đóng</button></div><div class="shot-body" id="shotBody"></div></div>
@@ -1006,10 +1050,12 @@ function activeLessons(rows) {
 function classDays(c) { return Array.isArray(c.weekdays) && c.weekdays.length ? c.weekdays.map(Number) : [Number(c.weekday)]; }
 /* Giờ học theo từng thứ: lớp có thể có giờ riêng cho một số ngày (c.times = { "6": ["17:00","18:00"] }). */
 function classTime(c, day) { var t = c.times && c.times[String(toDate(day).getDay())]; return t && t[0] ? t : [c.start, c.end]; }
-function occurs(c, d) { return classDays(c).indexOf(d.getDay()) >= 0 && (c.skips || []).indexOf(ymd(d)) < 0; }
+/* c.startDate: ngày khai giảng, trước ngày này lớp chưa có buổi nào. */
+function beforeStart(c, day) { return !!c.startDate && day < c.startDate; }
+function occurs(c, d) { return classDays(c).indexOf(d.getDay()) >= 0 && (c.skips || []).indexOf(ymd(d)) < 0 && !beforeStart(c, ymd(d)); }
 /* Số thứ tự buổi: đếm các buổi không bị hủy tính từ mốc Vicky nhập. */
 function sessionAt(c, day) {
-  if (!c.sessionBase || !c.baseDate) return 0;
+  if (!c.sessionBase || !c.baseDate || beforeStart(c, day)) return 0;
   var base = toDate(c.baseDate), d = toDate(day), n = 0;
   if (d >= base) { for (var x = base, i = 0; x <= d && i < 800; x = addDays(x, 1), i++) if (occurs(c, x)) n++; return c.sessionBase + n - 1; }
   for (var y = addDays(base, -1), j = 0; y >= d && j < 800; y = addDays(y, -1), j++) if (occurs(c, y)) n++;
@@ -1023,6 +1069,30 @@ function planLabel(plan, n) {
   while (a > 0 && plan[a - 1] === t) a--;
   while (b < plan.length - 1 && plan[b + 1] === t) b++;
   return b > a ? t + " · Buổi " + (n - a) + "/" + (b - a + 1) : t;
+}
+/* Tên buổi dễ đọc: "Bài 4: 我家有四口人 (buổi 1/2)". */
+function planNice(plan, n) {
+  var t = plan && plan[n - 1], m = /^(Bài \d+|Ngữ âm) · (?:Buổi (\d+) · )?(.+)$/.exec(t || "");
+  if (!m || (!m[2] && /^Buổi \d+$/.test(m[3]))) return planLabel(plan, n);
+  var k = m[2] ? plan.filter(function (x) { return String(x).indexOf(m[1] + " · Buổi ") === 0; }).length : 0;
+  return m[1] + ": " + m[3] + (k > 1 ? " (buổi " + m[2] + "/" + k + ")" : "");
+}
+/* Ngày của từng buổi trong khóa: { 1: "2027-01-05", … }. */
+function sessionDays(c) {
+  var total = Number(c.total) || 0, out = {}, n = Number(c.sessionBase) || 0, d, i;
+  if (!total || !n || !c.baseDate) return out;
+  for (d = toDate(c.baseDate), i = 0; n <= total && i < 1500; d = addDays(d, 1), i++) if (occurs(c, d)) out[n++] = ymd(d);
+  for (d = addDays(toDate(c.baseDate), -1), n = c.sessionBase - 1, i = 0; n >= 1 && i < 1500; d = addDays(d, -1), i++) if (occurs(c, d)) { if (n <= total) out[n] = ymd(d); n--; }
+  return out;
+}
+function msClass(ms) { return /^Ôn/.test(ms) ? "ms-on" : /^Kiểm tra/.test(ms) ? "ms-kt" : ""; }
+function sessionList(c, link) {
+  var days = sessionDays(c), html = "", total = Number(c.total) || 0;
+  for (var n = 1; n <= total; n++) {
+    var ms = milestone(n, total, c.plan), inner = "<span><b>Buổi " + n + "</b><small>" + (days[n] ? WD_SHORT[toDate(days[n]).getDay()] + " " + ddmm(days[n]) : "") + "</small></span><span>" + esc(planNice(c.plan, n) || ms) + "</span>", cls = "ses " + msClass(ms);
+    html += link ? '<button type="button" class="' + cls + '" data-act="showPlan" data-id="' + esc(c.id) + '" data-n="' + n + '">' + inner + "</button>" : '<div class="' + cls + '">' + inner + "</div>";
+  }
+  return '<div class="ses-list">' + html + "</div>";
 }
 function milestone(n, total, plan) {
   var t = plan && plan[n - 1];
@@ -1087,6 +1157,7 @@ function buildItems(lessons, classes, today) {
       var d = addDays(today, i);
       if (classDays(c).indexOf(d.getDay()) < 0) continue;
       var day = ymd(d);
+      if (beforeStart(c, day)) continue;
       out.push({ key: "c" + c.id + day, src: "own", ref: c.id, day: day, start: toDate(day + "T" + classTime(c, day)[0]), end: toDate(day + "T" + classTime(c, day)[1]), title: c.name, level: c.level, place: c.place || "own", session: sessionAt(c, day), total: Number(c.total) || 0, plan: c.plan, planUrl: safeUrl(c.planUrl), lp: lpKey(c), cancelled: (c.skips || []).indexOf(day) >= 0, done: (c.doneDays || []).indexOf(day) >= 0, link: safeUrl(c.link), example: !!c.example });
     }
   });
@@ -1282,8 +1353,8 @@ function itemRow(i, now) {
   var chip = i.src === "kyna" ? placeChip("kyna") : placeChip(placeKey(i.place));
   var extra = "";
   if (i.session > 0) {
-    var ms = milestone(i.session, i.total, i.plan), lesson = planLabel(i.plan, i.session);
-    extra += "<span>Buổi " + i.session + (i.total ? "/" + i.total : "") + (lesson ? " · " + esc(lesson) : "") + "</span>" + (ms ? '<span class="chip warn">' + ms + "</span>" : "");
+    var ms = milestone(i.session, i.total, i.plan), lesson = planNice(i.plan, i.session);
+    extra += "<span>Buổi " + i.session + (i.total ? "/" + i.total : "") + (lesson ? " · " + esc(lesson) : "") + "</span>" + (ms ? '<span class="chip ms ' + msClass(ms) + '">' + ms + "</span>" : "");
   }
   if (i.example) extra += '<span class="chip ex">Ví dụ</span>';
   if (i.merged) extra += "<span>Đã gộp email đổi lịch</span>";
@@ -1300,7 +1371,7 @@ function itemRow(i, now) {
   var pg = i.cancelled ? "" : itemPg(i, now);
   if (pg && pg !== "late") miss = pgTag(pg);
   else if (pg) miss = pgTag("late") + miss;
-  return '<div class="row' + (pg ? " pg pg-" + pg : "") + (past ? " past" : "") + (i.done ? " donecls" : "") + (i.cancelled ? " cancelled" : "") + '"><div class="time">' + hm(i.start) + "<span>" + hm(i.end) + '</span></div><div class="body"><div class="trow"><div class="title">' + esc(i.title) + "</div>" + seg + "</div>" + whoLine(i) + (miss ? '<div class="meta">' + miss + "</div>" : "") + '<div class="meta">' + chip + extra + "</div></div></div>";
+  return '<div class="row' + (pg ? " pg pg-" + pg : "") + (ms && !i.cancelled ? " " + msClass(ms) : "") + (past ? " past" : "") + (i.done ? " donecls" : "") + (i.cancelled ? " cancelled" : "") + '"><div class="time">' + hm(i.start) + "<span>" + hm(i.end) + '</span></div><div class="body"><div class="trow"><div class="title">' + esc(i.title) + "</div>" + seg + "</div>" + whoLine(i) + (miss ? '<div class="meta">' + miss + "</div>" : "") + '<div class="meta">' + chip + extra + "</div></div></div>";
 }
 
 function delBtn(kind, id) {
@@ -1440,7 +1511,7 @@ function render() {
   var from = addDays(today, -7);
   fill("pastList", groupByDay(items.filter(function (i) { return i.end <= now && i.start >= from; }).reverse(), now), "Không có lớp nào.");
   $("classAdmin").innerHTML = state.classes.map(function (c) {
-    return '<div class="task" style="grid-template-columns:minmax(0,1fr);margin-top:8px"><div class="body"><div class="title">' + esc(c.name) + '</div><div class="meta"><span>' + classDays(c).map(function (d) { return WD_SHORT[d]; }).join(", ") + " " + esc(c.start) + "–" + esc(c.end) + (c.times ? Object.keys(c.times).map(function (d) { return "; " + WD_SHORT[d] + " " + esc(c.times[d][0]) + "–" + esc(c.times[d][1]); }).join("") : "") + "</span>" + (c.example ? '<span class="chip ex">Ví dụ</span>' : "") + '<button class="link" type="button" data-act="editClass" data-id="' + esc(c.id) + '">Sửa</button>' + delBtn("classes", c.id) + "</div></div></div>";
+    return '<div class="task" style="grid-template-columns:minmax(0,1fr);margin-top:8px"><div class="body"><div class="title">' + esc(c.name) + '</div><div class="meta"><span>' + classDays(c).map(function (d) { return WD_SHORT[d]; }).join(", ") + " " + esc(c.start) + "–" + esc(c.end) + (c.times ? Object.keys(c.times).map(function (d) { return "; " + WD_SHORT[d] + " " + esc(c.times[d][0]) + "–" + esc(c.times[d][1]); }).join("") : "") + "</span>" + (c.example ? '<span class="chip ex">Ví dụ</span>' : "") + '<button class="link" type="button" data-act="editClass" data-id="' + esc(c.id) + '">Sửa</button>' + (c.plan && c.plan.length ? '<button class="link" type="button" data-act="showSessions" data-id="' + esc(c.id) + '">Các buổi học</button>' : "") + delBtn("classes", c.id) + "</div></div></div>";
   }).join("");
 
   /* Ghi nhớ */
@@ -1537,6 +1608,7 @@ function showTab(name) {
   });
   try { localStorage.setItem("vicky-tab", name); } catch (e) {}
   if (name === "report") renderReport();
+  if (name === "tools") khungStatus();
 }
 
 function setSync(msg, isError) { var s = $("syncStatus"); s.textContent = msg; s.className = "status" + (isError ? " error" : ""); }
@@ -1596,6 +1668,7 @@ document.addEventListener("click", async function (ev) {
   var act = el.dataset.act, id = el.dataset.id;
   if (act === "openTask") { resetTaskForm(); openTaskForm(); return; }
   if (act === "editTask") { editTask(id); return; }
+  if (act === "showSessions") { showSessions(id); return; }
   if (act === "showPlan") { showPlan(id, Number(el.dataset.n)); return; }
   if (act === "attendNow") {
     showTab("students"); fillReviewClasses(); $("rClass").value = id; $("rDate").value = el.dataset.day; renderReview();
@@ -1684,6 +1757,70 @@ $("backupBtn").addEventListener("click", function () {
   var strip = function (r) { return r; };
   saveFile("vicky-sao-luu.json", JSON.stringify({ app: "vicky-assistant", savedAt: new Date().toISOString(), lessons: state.lessons.map(strip), classes: state.classes, tasks: state.tasks, notes: state.notes, students: state.students, reviews: state.reviews, sessions: state.sessions, lpedits: state.lpedits }, null, 1), "Đã tải bản sao lưu.");
 });
+/* Nạp giáo án chi tiết của khung từ file Excel tải ở Google Sheet vào "lessonplans" (cùng dạng với script Google).
+   Chỉ ghi các tab "yct1 moi" … "hsk3 moi"; giáo án của lớp cũ không bị đụng tới. */
+function khungName(k) { return k.replace(" moi", "").toUpperCase().replace(/(\d)/, " $1"); }
+function xlText(v) {
+  if (v == null) return "";
+  if (v instanceof Date) return ymd(v);
+  if (typeof v !== "object") return String(v);
+  if (v.richText) return v.richText.map(function (x) { return x.text; }).join("");
+  if ("text" in v) return xlText(v.text);
+  if ("result" in v) return xlText(v.result);
+  return "";
+}
+function khungDocs(wb) {
+  var out = [], bad = [];
+  wb.eachSheet(function (ws) {
+    var key = ws.name.trim().toLowerCase();
+    if (!isKhung(key)) return;
+    var rows = [], hs = [];
+    ws.eachRow({ includeEmpty: false }, function (r) {
+      var a = []; for (var k = 1; k <= Math.max(hs.length, r.cellCount); k++) a.push(cellText(xlText(r.getCell(k).value)));
+      if (!hs.length) { while (a.length && !a[a.length - 1]) a.pop(); hs = a; } else rows.push(a.slice(0, hs.length));
+    });
+    var low = hs.map(function (h) { return h.toLowerCase(); }), si = low.indexOf("stt");
+    rows = rows.filter(function (r) { return si >= 0 && Number(r[si]) > 0; });
+    var need = PLAN_TEMPLATES[key].length, have = {}; rows.forEach(function (r) { have[Number(r[si])] = 1; });
+    var miss = PLAN_TEMPLATES[key].map(function (t, i) { return i + 1; }).filter(function (n) { return !have[n]; });
+    if (low.indexOf("noidungbaihoc") < 0 || miss.length || rows.length !== need) bad.push(khungName(key) + ": cần đủ " + need + " buổi, file có " + rows.length + " buổi, chưa nạp");
+    else out.push({ key: key, headers: hs, rows: rows });
+  });
+  return { ok: out, bad: bad };
+}
+$("khungFile").addEventListener("change", async function (e) {
+  var file = e.target.files[0], st = $("khungStatus"), done = [];
+  e.target.value = "";
+  if (!file) return;
+  if (!db) { saveFail(); return; }
+  st.className = "status"; st.textContent = "Đang đọc file…";
+  try {
+    if (!window.ExcelJS) await loadScript("/exceljs.min.js");
+    var wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
+    var d = khungDocs(wb);
+    if (!d.ok.length) { st.className = "status error"; st.textContent = d.bad.length ? d.bad.join("\n") : "File này không có tab yct1 moi … hsk3 moi. Chị chọn đúng file TeachingPlan khung mới nhé."; return; }
+    for (var i = 0; i < d.ok.length; i++) {
+      var x = d.ok[i];
+      st.textContent = "Đang lưu " + khungName(x.key) + "…";
+      await db.doc("lessonplans/tp:" + x.key).set({ headers: x.headers, rows: x.rows, updatedAt: new Date().toISOString() });
+      delete LP_CACHE["tp:" + x.key]; done.push(khungName(x.key) + " (" + x.rows.length + " buổi)");
+    }
+    AUTO = {}; if (!state.reviewTyping && !state.reviewEdited) renderReview();
+    st.textContent = "Đã nạp: " + done.join(", ") + "." + (d.bad.length ? "\n" + d.bad.join("\n") : "");
+  } catch (x) {
+    AUTO = {}; st.className = "status error"; st.textContent = (done.length ? "Mới nạp được " + done.join(", ") + ". " : "") + "Chưa nạp xong: " + (x.message || x) + ". Chị thử lại nhé.";
+  }
+});
+async function khungStatus() {
+  if (typeof sb === "undefined" || !sb || $("khungStatus").textContent) return;
+  try {
+    var r = await sb.from("items").select("id,at:data->>updatedAt").eq("collection", "lessonplans"), have = {};
+    if (r.error || $("khungStatus").textContent) return;
+    (r.data || []).forEach(function (x) { have[x.id] = x.at; });
+    var ks = Object.keys(PLAN_TEMPLATES).filter(isKhung), yes = ks.filter(function (k) { return have["tp:" + k]; });
+    $("khungStatus").textContent = yes.length ? "Đã có trong app: " + yes.map(function (k) { return khungName(k) + (have["tp:" + k] ? " (" + ddmm(have["tp:" + k].slice(0, 10)) + ")" : ""); }).join(", ") + "." : "Chưa nạp giáo án nào.";
+  } catch (x) {}
+}
 $("restoreFile").addEventListener("change", async function (e) {
   var file = e.target.files[0];
   e.target.value = "";
@@ -1756,6 +1893,10 @@ function parseTimes(txt) {
 function timesText(t) { return t ? Object.keys(t).map(function (d) { return WD_SHORT[d] + " " + t[d][0] + "-" + t[d][1]; }).join(", ") : ""; }
 /* Giáo án YEYE dựng sẵn từ TeachingPlan (tab hsk1, hsk2, hsk3, yct1 = gc6, yct2 = gc3, yct3–yct6). */
 var PLAN_TEMPLATES = {"yct1": ["Ngữ âm · Buổi 1 · 语音、声调、韵母", "Ngữ âm · Buổi 2 · 语音、声调、韵母", "Ngữ âm · Buổi 3 · 语音、声调、韵母", "Bài 1 · 你好！", "Bài 2 · 你叫什么？", "Bài 3 · 他是谁？", "Bài 4 · 我家有四口人", "Bài 5 · 我6岁", "Bài 6 · Buổi 1 · 你的个子真高！", "Bài 6 · Buổi 2 · 你的个子真高！", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 7 · Buổi 1 · 这是谁的狗？", "Bài 7 · Buổi 2 · 这是谁的狗？", "Bài 8 · Buổi 1 · 我去商店", "Bài 8 · Buổi 2 · 我去商店", "Bài 9 · Buổi 1 · 今天星期几？", "Bài 9 · Buổi 2 · 今天星期几？", "Bài 10 · 现在几点？", "Bài 11 · Buổi 1 · 你吃什么？", "Bài 11 · Buổi 2 · 你吃什么？", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"], "yct2": ["Bài 1 · Buổi 1 · 我可以坐这儿吗？", "Bài 1 · Buổi 2 · 我可以坐这儿吗？", "Bài 2 · Buổi 1 · 你早上几点起床？", "Bài 2 · Buổi 2 · 你早上几点起床？", "Bài 3 · Buổi 1 · 你的铅笔呢？", "Bài 3 · Buổi 2 · 你的铅笔呢？", "Bài 4 · Buổi 1 · 书包里有两本书", "Bài 4 · Buổi 2 · 书包里有两本书", "Bài 5 · Buổi 1 · 你会不会做饭？", "Bài 5 · Buổi 2 · 你会不会做饭？", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 6 · Buổi 1 · 包子多少钱一个？", "Bài 6 · Buổi 2 · 包子多少钱一个？", "Bài 7 · Buổi 1 · 今天比昨天热", "Bài 7 · Buổi 2 · 今天比昨天热", "Bài 8 · Buổi 1 · 马丁比我大三岁", "Bài 8 · Buổi 2 · 马丁比我大三岁", "Bài 9 · 你今天做什么了？", "Bài 10 · 你怎么了？", "Bài 11 · 我来北京一年了", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"], "hsk1": ["语音、声调、韵母 (Tổng quan Ngữ âm & Quy tắc biến điệu)", "Bài 1 · Buổi 1 · AI小语，你好！ – Từ vựng & Ngữ pháp: Chào hỏi, xưng hô", "Bài 1 · Buổi 2 · AI小语，你好！ – Bài khóa & Luyện nói: 我的问候", "Bài 2 · Buổi 1 · 我叫李文 – Từ vựng & Ngữ pháp: hỏi tên, giới thiệu bản thân", "Bài 2 · Buổi 2 · 我叫李文 – Bài khóa & Luyện nói: 自我介绍与认识新朋友", "Bài 3 · Buổi 1 · 我是中国人 – Từ vựng & Ngữ pháp: Quốc tịch và giới thiệu người khác", "Bài 3 · Buổi 2 · 我是中国人 – Bài khóa & Luyện nói: 我的国籍和朋友", "Bài 4 · Buổi 1 · 我有两个孩子 – Từ vựng & Ngữ pháp: Gia đình và số lượng", "Bài 4 · Buổi 2 · 我有两个孩子 – Bài khóa & Luyện nói: 我的家", "Bài 5 · Buổi 1 · 今天我休息 – Từ vựng & Ngữ pháp: Ngày nghỉ và sinh hoạt", "Bài 5 · Buổi 2 · 今天我休息 – Bài khóa & Luyện nói: 我的休息日", "Bài 6 · Buổi 1 · 你的手机号是多少？ – Từ vựng & Ngữ pháp: Số điện thoại và liên lạc", "Bài 6 · Buổi 2 · 你的手机号是多少？ – Bài khóa & Luyện nói: 我的联系方式", "Bài 7 · Buổi 1 · 我晚上六点半下班 – Từ vựng & Ngữ pháp: Giờ giấc và tan làm", "Bài 7 · Buổi 2 · 我晚上六点半下班 – Bài khóa & Luyện nói: 我的时间表", "Bài 8 · Buổi 1 · 我爸爸也在医院工作 – Từ vựng & Ngữ pháp: Nghề nghiệp và nơi làm việc", "Bài 8 · Buổi 2 · 我爸爸也在医院工作 – Bài khóa & Luyện nói: 我的家人和工作", "Ôn tập giữa khóa (Bài 1 – Bài 8)", "Kiểm tra giữa khóa (Bài 1 – Bài 8)", "Bài 9 · Buổi 1 · 明天上午在学校学习 – Từ vựng & Ngữ pháp: Thời gian, địa điểm học tập", "Bài 9 · Buổi 2 · 明天上午在学校学习 – Bài khóa & Luyện nói: 我的学习安排", "Bài 10 · Buổi 1 · 这儿的苹果真便宜！ – Từ vựng & Ngữ pháp: Mua sắm và giá cả", "Bài 10 · Buổi 2 · 这儿的苹果真便宜！ – Bài khóa & Luyện nói: 我去买水果", "Bài 11 · Buổi 1 · 我读大学呢 – Từ vựng & Ngữ pháp: Đại học và học tập", "Bài 11 · Buổi 2 · 我读大学呢 – Bài khóa & Luyện nói: 我的大学生活", "Bài 12 · Buổi 1 · 昨天下雪了 – Từ vựng & Ngữ pháp: Thời tiết và sự việc đã xảy ra", "Bài 12 · Buổi 2 · 昨天下雪了 – Bài khóa & Luyện nói: 昨天和今天的天气", "Bài 13 · Buổi 1 · 请给我一杯茶 – Từ vựng & Ngữ pháp: Đồ uống và yêu cầu lịch sự", "Bài 13 · Buổi 2 · 请给我一杯茶 – Bài khóa & Luyện nói: 在饮品店", "Bài 14 · Buổi 1 · 我看了一个电影 – Từ vựng & Ngữ pháp: Xem phim và kể chuyện đã làm", "Bài 14 · Buổi 2 · 我看了一个电影 – Bài khóa & Luyện nói: 我昨天做了什么", "Bài 15 · Buổi 1 · 大兴机场见！ – Từ vựng & Ngữ pháp: Sân bay, đi lại và hẹn gặp", "Bài 15 · Buổi 2 · 大兴机场见！ – Bài khóa & Luyện nói: 我们在机场见", "Ôn tập cuối khóa HSK 1 (Phần 1: Từ vựng & Ngữ pháp Bài 1 – 15)", "Ôn tập cuối khóa HSK 1 (Phần 2: Luyện đề thi mô phỏng HSK 1)", "Kiểm tra cuối khóa HSK 1 & Tổng kết"], "hsk2": ["Bài 1 · Buổi 1 · 她请我们吃了北京烤鸭 – Từ vựng & Ngữ pháp: câu kiêm ngữ 请/让/叫, 吧 phỏng đoán, 是……的", "Bài 1 · Buổi 2 · 她请我们吃了北京烤鸭 – Bài khóa & Luyện khẩu ngữ: 第一次来北京", "Bài 2 · Buổi 1 · 还是打车去北大吧 – Từ vựng & Ngữ pháp: 还是……吧, 多 ước lượng, định ngữ V + 的 + N", "Bài 2 · Buổi 2 · 还是打车去北大吧 – Bài khóa & Luyện khẩu ngữ: 我怎么去学校", "Bài 3 · Buổi 1 · 我想去西安旅游 – Từ vựng & Ngữ pháp: bổ ngữ kết quả, lặp lại động từ", "Bài 3 · Buổi 2 · 我想去西安旅游 – Bài khóa & Luyện khẩu ngữ: 我的旅游计划", "Bài 4 · Buổi 1 · 你穿红色的很好看 – Từ vựng & Ngữ pháp: trợ từ 过, 因为……所以……, cụm chữ 的", "Bài 4 · Buổi 2 · 你穿红色的很好看 – Bài khóa & Luyện khẩu ngữ: 我的衣服", "Bài 5 · Buổi 1 · 第一次去中国朋友家 – Từ vựng & Ngữ pháp: bổ ngữ xu hướng đơn, 都……了", "Bài 5 · Buổi 2 · 第一次去中国朋友家 – Bài khóa & Luyện khẩu ngữ: 第一次去朋友家", "Bài 6 · Buổi 1 · 小雪，生日快乐！ – Từ vựng & Ngữ pháp: lặp lại tính từ, 什么的, trợ từ 地", "Bài 6 · Buổi 2 · 小雪，生日快乐！ – Bài khóa & Luyện nói: 我的生日", "Bài 7 · Buổi 1 · 他篮球打得很好 – Từ vựng & Ngữ pháp: 一……就……, bổ ngữ trạng thái V + 得 + Adj", "Bài 7 · Buổi 2 · 他篮球打得很好 – Bài khóa & Luyện nói: 我的运动", "Bài 8 · Buổi 1 · 虽然你忘了，但是我记得 – Từ vựng & Ngữ pháp: câu so sánh 比 / 没有, 虽然……但是……", "Bài 8 · Buổi 2 · 虽然你忘了，但是我记得 – Bài khóa & Luyện nói: 一次考试", "Ôn tập giữa khóa HSK 2 (Phần 1: Bài 1 – Bài 4)", "Ôn tập giữa khóa HSK 2 (Phần 2: Bài 5 – Bài 8)", "Kiểm tra giữa khóa HSK 2 (Bài 1 – Bài 8)", "Bài 9 · Buổi 1 · 我去买杯奶茶 – Từ vựng & Ngữ pháp: 离, 跟……一样, bổ ngữ thời lượng", "Bài 9 · Buổi 2 · 我去买杯奶茶 – Bài khóa & Luyện nói: 累了，我去买杯奶茶", "Bài 10 · Buổi 1 · 就要考试了 – Từ vựng & Ngữ pháp: 要/快要/就要……了, câu hỏi 还是, câu vị ngữ chủ-vị", "Bài 10 · Buổi 2 · 就要考试了 – Bài khóa & Luyện nói: 我的考试", "Bài 11 · Buổi 1 · 我最喜欢吃中国菜 – Từ vựng & Ngữ pháp: phó từ 最, trợ từ 着", "Bài 11 · Buổi 2 · 我最喜欢吃中国菜 – Bài khóa & Luyện nói: 我最喜欢的菜", "Bài 12 · Buổi 1 · 这里比北京冷多了 – Từ vựng & Ngữ pháp: so sánh 比 (4)(5)(6)", "Bài 12 · Buổi 2 · 这里比北京冷多了 – Bài khóa & Luyện nói: 比较两个城市的天气", "Bài 13 · Buổi 1 · 我们都爱上中文课 – Từ vựng & Ngữ pháp: song tân ngữ, so sánh 有 / 跟……一样, 越……越……", "Bài 13 · Buổi 2 · 我们都爱上中文课 – Bài khóa & Luyện nói: 我的中文课", "Bài 14 · Buổi 1 · 一个人过年多没意思啊 – Từ vựng & Ngữ pháp: 多……啊, câu tồn hiện, bổ ngữ xu hướng kép", "Bài 14 · Buổi 2 · 一个人过年多没意思啊 – Bài khóa & Luyện nói: 我家的春节", "Bài 15 · Buổi 1 · 我想再去一次中国 – Từ vựng & Ngữ pháp: bổ ngữ động lượng, 再 / 又, câu chữ 有 (2)", "Bài 15 · Buổi 2 · 我想再去一次中国 – Bài khóa & Luyện nói: 我想再去一次……", "Ôn tập cuối khóa HSK 2 (Phần 1: Từ vựng & Ngữ pháp Bài 1 – 15)", "Ôn tập cuối khóa HSK 2 (Phần 2: Luyện đề thi mô phỏng)", "Kiểm tra cuối khóa HSK 2 & Tổng kết"], "hsk3": ["Bài 1 · Buổi 1 · 我们去机场接你们 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 1 · Buổi 2 · 我们去机场接你们 – Bài khóa & Luyện khẩu ngữ: 我去机场接朋友", "Bài 2 · Buổi 1 · 你们想吃什么就点什么 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 2 · Buổi 2 · 你们想吃什么就点什么 – Bài khóa & Luyện khẩu ngữ: 我在饭馆点菜", "Bài 3 · Buổi 1 · 这个小区挺好的 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 3 · Buổi 2 · 这个小区挺好的 – Bài khóa & Luyện khẩu ngữ: 我住的小区", "Bài 4 · Buổi 1 · 这家宾馆跟别的都不一样 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 4 · Buổi 2 · 这家宾馆跟别的都不一样 – Bài khóa & Luyện khẩu ngữ: 我比较的两家宾馆", "Bài 5 · Buổi 1 · 这样的照片才好看 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 5 · Buổi 2 · 这样的照片才好看 – Bài khóa & Luyện khẩu ngữ: 我喜欢的一张照片", "Bài 6 · Buổi 1 · 高铁上还可以点外卖 – Từ vựng & Ngữ pháp: 该……了, 如果……就……, 越来越", "Bài 6 · Buổi 2 · 高铁上还可以点外卖 – Bài khóa & Luyện khẩu ngữ: 我的一次旅行", "Bài 7 · Buổi 1 · 那条裙子比短裤更好看 – Từ vựng & Ngữ pháp: 着 trong câu liên động, 不比, 极了, 不但……而且……", "Bài 7 · Buổi 2 · 那条裙子比短裤更好看 – Bài khóa & Luyện khẩu ngữ: 我的购物经历", "Bài 8 · Buổi 1 · 今天我出院了 – Từ vựng & Ngữ pháp: 下去, từ li hợp, bổ ngữ thời lượng, 以前/以后", "Bài 8 · Buổi 2 · 今天我出院了 – Bài khóa & Luyện khẩu ngữ: 一次生病的经历", "Bài 9 · Buổi 1 · 打不好没关系 – Từ vựng & Ngữ pháp: 为了……, bổ ngữ khả năng, 越A越B", "Bài 9 · Buổi 2 · 打不好没关系 – Bài khóa & Luyện khẩu ngữ: 我喜欢的运动", "Ôn tập giữa khóa (Bài 1 – Bài 9)", "Kiểm tra giữa khóa (Bài 1 – Bài 9)", "Bài 10 · Buổi 1 · 你明天再把书还给我 – Từ vựng & Ngữ pháp: Câu chữ 把 (1), 在……上/中/下, Câu chữ 把 (2)", "Bài 10 · Buổi 2 · 你明天再把书还给我 – Bài khóa & Luyện khẩu ngữ: 我的学习方法", "Bài 11 · Buổi 1 · 看来我没办法解决这个问题 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 11 · Buổi 2 · 看来我没办法解决这个问题 – Bài khóa & Luyện khẩu ngữ: 我解决的一件事", "Bài 12 · Buổi 1 · 这个季节天气变化很快 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 12 · Buổi 2 · 这个季节天气变化很快 – Bài khóa & Luyện khẩu ngữ: 我家乡四季的天气", "Bài 13 · Buổi 1 · 我的新邻居来自英国 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 13 · Buổi 2 · 我的新邻居来自英国 – Bài khóa & Luyện khẩu ngữ: 我的新邻居", "Bài 14 · Buổi 1 · 这本书被别人借走了 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 14 · Buổi 2 · 这本书被别人借走了 – Bài khóa & Luyện khẩu ngữ: 我的书被借走了", "Bài 15 · Buổi 1 · 我是半个南京人 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 15 · Buổi 2 · 我是半个南京人 – Bài khóa & Luyện khẩu ngữ: 我的家乡", "Bài 16 · Buổi 1 · 我听说有的熊猫出国了 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 16 · Buổi 2 · 我听说有的熊猫出国了 – Bài khóa & Luyện khẩu ngữ: 我听说的熊猫", "Bài 17 · Buổi 1 · 我要多向认真的人学习 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 17 · Buổi 2 · 我要多向认真的人学习 – Bài khóa & Luyện khẩu ngữ: 我想向他学习", "Bài 18 · Buổi 1 · 我学会了包饺子 – Từ vựng & Ngữ pháp: Từ vựng, ngữ pháp và vận dụng", "Bài 18 · Buổi 2 · 我学会了包饺子 – Bài khóa & Luyện khẩu ngữ: 我学会做一道菜", "Ôn tập cuối khóa HSK 3.0 (Phần 1: Từ vựng & Ngữ pháp Bài 1 – 9)", "Ôn tập cuối khóa HSK 3.0 (Phần 2: Từ vựng & Ngữ pháp Bài 10 – 18)", "Ôn tập cuối khóa HSK 3.0 (Phần 3: Luyện đề thi mô phỏng HSK 3)", "Kiểm tra cuối khóa HSK 3.0 & Tổng kết"], "yct3": ["Bài 1 · Buổi 1 · 我三年级", "Bài 1 · Buổi 2 · 我三年级", "Bài 2 · Buổi 1 · 你喜欢什么运动？", "Bài 2 · Buổi 2 · 你喜欢什么运动？", "Bài 3 · Buổi 1 · 我在画画儿呢", "Bài 3 · Buổi 2 · 我在画画儿呢", "Bài 4 · Buổi 1 · 喂，您好！", "Bài 4 · Buổi 2 · 喂，您好！", "Bài 5 · Buổi 1 · 再吃几个", "Bài 5 · Buổi 2 · 再吃几个", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 6 · Buổi 1 · 我能自己穿", "Bài 6 · Buổi 2 · 我能自己穿", "Bài 7 · Buổi 1 · 生日快乐！", "Bài 7 · Buổi 2 · 生日快乐！", "Bài 8 · Buổi 1 · 下雪了", "Bài 8 · Buổi 2 · 下雪了", "Bài 9 · 笑一笑！", "Bài 10 · 谁跑得快？", "Bài 11 · 妈妈把糖给弟弟了", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"], "yct4": ["Bài 1 · Buổi 1 · 我们有一百零八个学生", "Bài 1 · Buổi 2 · 我们有一百零八个学生", "Bài 2 · Buổi 1 · 你学汉语多长时间了？", "Bài 2 · Buổi 2 · 你学汉语多长时间了？", "Bài 3 · Buổi 1 · 早上八点半就开门", "Bài 3 · Buổi 2 · 早上八点半就开门", "Bài 4 · Buổi 1 · 我感冒了", "Bài 4 · Buổi 2 · 我感冒了", "Bài 5 · Buổi 1 · 把门关上", "Bài 5 · Buổi 2 · 把门关上", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 6 · Buổi 1 · 你去过我们的新教室吗？", "Bài 6 · Buổi 2 · 你去过我们的新教室吗？", "Bài 7 · Buổi 1 · 你们每天怎么去学校？", "Bài 7 · Buổi 2 · 你们每天怎么去学校？", "Bài 8 · Buổi 1 · 要下雨了", "Bài 8 · Buổi 2 · 要下雨了", "Bài 9 · 你是什么时候去的？", "Bài 10 · 爸爸为什么不休息？", "Bài 11 · 它长得很快", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"], "yct5": ["Bài 1 · Buổi 1 · 你对中国功夫感兴趣吗？", "Bài 1 · Buổi 2 · 你对中国功夫感兴趣吗？", "Bài 2 · Buổi 1 · 兔子更可爱", "Bài 2 · Buổi 2 · 兔子更可爱", "Bài 3 · Buổi 1 · 电梯坏了", "Bài 3 · Buổi 2 · 电梯坏了", "Bài 4 · Buổi 1 · 每个人都有自己的习惯", "Bài 4 · Buổi 2 · 每个人都有自己的习惯", "Bài 5 · Buổi 1 · 他们多么年轻啊！", "Bài 5 · Buổi 2 · 他们多么年轻啊！", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 6 · 站着的还是坐着的？", "Bài 7 · 我经常去体育馆锻炼身体", "Bài 8 · 北京一共有四个季节", "Bài 9 · 冰激凌既好吃又便宜", "Bài 10 · 你的汉语会越来越好", "Bài 11 · 来一盘羊肉饺子", "Bài 12 · 坐飞机或者坐火车都可以", "Bài 13 · 我先帮你补牙", "Bài 14 · 我们打算去中国旅游", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"], "yct6": ["Bài 1 · Buổi 1 · 我属猴", "Bài 1 · Buổi 2 · 我属猴", "Bài 2 · Buổi 1 · 他数学好极了", "Bài 2 · Buổi 2 · 他数学好极了", "Bài 3 · Buổi 1 · 小鸟正在唱歌", "Bài 3 · Buổi 2 · 小鸟正在唱歌", "Bài 4 · Buổi 1 · 你打扫一下房间好吗？", "Bài 4 · Buổi 2 · 你打扫一下房间好吗？", "Bài 5 · Buổi 1 · 你太马虎了！", "Bài 5 · Buổi 2 · 你太马虎了！", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 6 · Buổi 1 · 他们不是双胞胎", "Bài 6 · Buổi 2 · 他们不是双胞胎", "Bài 7 · Buổi 1 · 小鱼被小猫吃了", "Bài 7 · Buổi 2 · 小鱼被小猫吃了", "Bài 8 · 他家搬到动物园附近了", "Bài 9 · 月亮离我们多远", "Bài 10 · 我用帽子还你的盘子", "Bài 11 · 我爱吃辣的", "Bài 12 · 有的熊猫一直睡觉", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"]};
+/* Khung chương trình 25/12/2026 (Google Sheet "Khung chương trình YCT – HSK"): dùng cho mọi lớp tạo từ nay.
+   Các khung ở trên chỉ còn cho lớp đã tạo trước đó. Khóa trùng tên tab "yct1 moi"… trong file TeachingPlan mới. */
+Object.assign(PLAN_TEMPLATES, {"yct1 moi": ["Ngữ âm · Buổi 1 · 声调、单韵母", "Ngữ âm · Buổi 2 · 声母、拼音字母", "Ngữ âm · Buổi 3 · 复韵母、鼻韵母、字母歌", "Bài 1 · 你好！", "Bài 2 · 你叫什么？", "Bài 3 · 他是谁？", "Bài 4 · Buổi 1 · 我家有四口人", "Bài 4 · Buổi 2 · 我家有四口人", "Bài 5 · 我6岁", "Bài 6 · Buổi 1 · 你的个子真高！", "Bài 6 · Buổi 2 · 你的个子真高！", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 7 · Buổi 1 · 这是谁的狗？", "Bài 7 · Buổi 2 · 这是谁的狗？", "Bài 8 · Buổi 1 · 我去商店", "Bài 8 · Buổi 2 · 我去商店", "Bài 9 · Buổi 1 · 今天星期几？", "Bài 9 · Buổi 2 · 今天星期几？", "Bài 10 · 现在几点？", "Bài 11 · 你吃什么？", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"], "yct2 moi": ["Bài 1 · Buổi 1 · 我可以坐这儿吗？", "Bài 1 · Buổi 2 · 我可以坐这儿吗？", "Bài 2 · Buổi 1 · 你早上几点起床？", "Bài 2 · Buổi 2 · 你早上几点起床？", "Bài 3 · Buổi 1 · 你的铅笔呢？", "Bài 3 · Buổi 2 · 你的铅笔呢？", "Bài 4 · Buổi 1 · 书包里有两本书", "Bài 4 · Buổi 2 · 书包里有两本书", "Bài 5 · 你会不会做饭？", "Bài 6 · Buổi 1 · 包子多少钱一个？", "Bài 6 · Buổi 2 · 包子多少钱一个？", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 7 · Buổi 1 · 今天比昨天热", "Bài 7 · Buổi 2 · 今天比昨天热", "Bài 8 · 马丁比我大三岁", "Bài 9 · Buổi 1 · 你今天做什么了？", "Bài 9 · Buổi 2 · 你今天做什么了？", "Bài 10 · 你怎么了？", "Bài 11 · Buổi 1 · 我来北京一年了", "Bài 11 · Buổi 2 · 我来北京一年了", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"], "yct3 moi": ["Bài 1 · Buổi 1 · 我三年级", "Bài 1 · Buổi 2 · 我三年级", "Bài 2 · 你喜欢什么运动？", "Bài 3 · Buổi 1 · 我在画画儿呢", "Bài 3 · Buổi 2 · 我在画画儿呢", "Bài 4 · 喂，您好！", "Bài 5 · Buổi 1 · 再吃几个", "Bài 5 · Buổi 2 · 再吃几个", "Bài 6 · 我能自己穿", "Bài 7 · Buổi 1 · 生日快乐！", "Bài 7 · Buổi 2 · 生日快乐！", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 8 · Buổi 1 · 下雪了", "Bài 8 · Buổi 2 · 下雪了", "Bài 9 · Buổi 1 · 笑一笑！", "Bài 9 · Buổi 2 · 笑一笑！", "Bài 10 · Buổi 1 · 谁跑得快？", "Bài 10 · Buổi 2 · 谁跑得快？", "Bài 11 · Buổi 1 · 妈妈把糖给弟弟了", "Bài 11 · Buổi 2 · 妈妈把糖给弟弟了", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"], "yct4 moi": ["Bài 1 · 我们有一百零八个学生", "Bài 2 · Buổi 1 · 你学汉语多长时间了？", "Bài 2 · Buổi 2 · 你学汉语多长时间了？", "Bài 3 · Buổi 1 · 早上八点半就开门", "Bài 3 · Buổi 2 · 早上八点半就开门", "Bài 4 · 我感冒了", "Bài 5 · Buổi 1 · 把门关上", "Bài 5 · Buổi 2 · 把门关上", "Bài 6 · Buổi 1 · 你去过我们的新教室吗？", "Bài 6 · Buổi 2 · 你去过我们的新教室吗？", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 7 · Buổi 1 · 你们每天怎么去学校？", "Bài 7 · Buổi 2 · 你们每天怎么去学校？", "Bài 8 · 要下雨了", "Bài 9 · Buổi 1 · 你是什么时候去的？", "Bài 9 · Buổi 2 · 你是什么时候去的？", "Bài 10 · Buổi 1 · 爸爸为什么不休息？", "Bài 10 · Buổi 2 · 爸爸为什么不休息？", "Bài 11 · Buổi 1 · 它长得很快", "Bài 11 · Buổi 2 · 它长得很快", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"], "yct5 moi": ["Bài 1 · Buổi 1 · 你对中国功夫感兴趣吗？", "Bài 1 · Buổi 2 · 你对中国功夫感兴趣吗？", "Bài 2 · Buổi 1 · 兔子更可爱", "Bài 2 · Buổi 2 · 兔子更可爱", "Bài 3 · Buổi 1 · 电梯坏了", "Bài 3 · Buổi 2 · 电梯坏了", "Bài 4 · Buổi 1 · 每个人都有自己的习惯", "Bài 4 · Buổi 2 · 每个人都有自己的习惯", "Bài 5 · Buổi 1 · 他们多么年轻啊！", "Bài 5 · Buổi 2 · 他们多么年轻啊！", "Bài 6 · Buổi 1 · 站着的还是坐着的？", "Bài 6 · Buổi 2 · 站着的还是坐着的？", "Bài 7 · 我经常去体育馆锻炼身体", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 8 · Buổi 1 · 北京一共有四个季节", "Bài 8 · Buổi 2 · 北京一共有四个季节", "Bài 9 · Buổi 1 · 冰激凌既好吃又便宜", "Bài 9 · Buổi 2 · 冰激凌既好吃又便宜", "Bài 10 · Buổi 1 · 你的汉语会越来越好", "Bài 10 · Buổi 2 · 你的汉语会越来越好", "Bài 11 · 来一盘羊肉饺子", "Bài 12 · Buổi 1 · 坐飞机或者坐火车都可以", "Bài 12 · Buổi 2 · 坐飞机或者坐火车都可以", "Bài 13 · Buổi 1 · 我先帮你补牙", "Bài 13 · Buổi 2 · 我先帮你补牙", "Bài 14 · 我打算去中国旅游", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"], "yct6 moi": ["Bài 1 · Buổi 1 · 我属猴", "Bài 1 · Buổi 2 · 我属猴", "Bài 2 · Buổi 1 · 他数学好极了", "Bài 2 · Buổi 2 · 他数学好极了", "Bài 3 · Buổi 1 · 小鸟正在唱歌", "Bài 3 · Buổi 2 · 小鸟正在唱歌", "Bài 4 · Buổi 1 · 你打扫一下房间好吗？", "Bài 4 · Buổi 2 · 你打扫一下房间好吗？", "Bài 5 · Buổi 1 · 你太马虎了！", "Bài 5 · Buổi 2 · 你太马虎了！", "Bài 6 · Buổi 1 · 你表演什么", "Bài 6 · Buổi 2 · 你表演什么", "Bài 7 · Buổi 1 · 他们不是双胞胎", "Bài 7 · Buổi 2 · 他们不是双胞胎", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 8 · Buổi 1 · 小鱼被小猫吃了", "Bài 8 · Buổi 2 · 小鱼被小猫吃了", "Bài 9 · Buổi 1 · 他家搬到动物园附近了", "Bài 9 · Buổi 2 · 他家搬到动物园附近了", "Bài 10 · 月亮离我们多远", "Bài 11 · 我用帽子换你的盘子", "Bài 12 · 以后要注意", "Bài 13 · Buổi 1 · 我爱吃辣的", "Bài 13 · Buổi 2 · 我爱吃辣的", "Bài 14 · Buổi 1 · 有的熊猫一直睡觉", "Bài 14 · Buổi 2 · 有的熊猫一直睡觉", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"]}, { "hsk1 moi": PLAN_TEMPLATES.hsk1, "hsk2 moi": PLAN_TEMPLATES.hsk2, "hsk3 moi": PLAN_TEMPLATES.hsk3 });
+function isKhung(k) { return / moi$/.test(k || "") && !!PLAN_TEMPLATES[k]; }
 function templateIndex(plan, b, sn) {
   for (var i = 0; i < plan.length; i++) {
     if (plan[i].indexOf("Bài " + b + " · Buổi " + sn + " ") === 0) return i + 1;
@@ -1763,10 +1904,57 @@ function templateIndex(plan, b, sn) {
   }
   return 0;
 }
-var LEVEL_TEMPLATE = { "HSK 1": "hsk1", "HSK 2": "hsk2", "HSK 3": "hsk3", "YCT 1": "yct1", "YCT 2": "yct2", "YCT 3": "yct3", "YCT 4": "yct4", "YCT 5": "yct5", "YCT 6": "yct6" };
+var LEVEL_TEMPLATE = { "HSK 1": "hsk1 moi", "HSK 2": "hsk2 moi", "HSK 3": "hsk3 moi", "YCT 1": "yct1 moi", "YCT 2": "yct2 moi", "YCT 3": "yct3 moi", "YCT 4": "yct4 moi", "YCT 5": "yct5 moi", "YCT 6": "yct6 moi" };
+function editingClass() { return state.editClass ? state.classes.filter(function (x) { return x.id === state.editClass; })[0] || null : null; }
+/* Lớp tạo trước 25/12/2026 vẫn giữ khung của lớp đó; khung cũ chỉ hiện khi sửa đúng lớp ấy. */
+function setPer(key) {
+  var sel = $("cPer"), old = $("cPerOld");
+  if (old) old.remove();
+  if (PLAN_TEMPLATES[key] && !isKhung(key)) {
+    var o = document.createElement("option"); o.id = "cPerOld"; o.value = key;
+    o.textContent = "Khung lớp này đang dùng (" + key.toUpperCase().replace(/(\d)/, " $1") + ")";
+    sel.insertBefore(o, sel.firstChild);
+  }
+  sel.value = key;
+}
 $("cLevel").addEventListener("change", function () {
-  if ($("cPlace").value === "own" && LEVEL_TEMPLATE[$("cLevel").value] && (!$("cPer").value || PLAN_TEMPLATES[$("cPer").value])) $("cPer").value = LEVEL_TEMPLATE[$("cLevel").value];
+  var c = editingClass(), k = LEVEL_TEMPLATE[$("cLevel").value] || "";
+  if (c && c.level === $("cLevel").value) fillCourse(c);
+  else if (k) {
+    setPer(k); $("cLpTab").value = "";
+    if (c) { $("cBase").value = ""; $("cNextB").value = ""; $("cNextS").value = "1"; $("cStartDate").value = ymd(new Date()); }
+  } else if (PLAN_TEMPLATES[$("cPer").value]) setPer("");
+  khungPreview();
 });
+$("cPer").addEventListener("change", function () { if (isKhung(this.value)) $("cLpTab").value = ""; });
+/* Phần "học theo khung" của biểu mẫu lớp, dùng chung cho xem trước và lưu. */
+function classCourse() {
+  var c = editingClass(), today = ymd(new Date()), sd = $("cStartDate").value, key = $("cPer").value, tkey = PLAN_TEMPLATES[key] ? key : "";
+  var days = Array.prototype.map.call(document.querySelectorAll('input[name="cDays"]:checked'), function (x) { return Number(x.value); });
+  var per = tkey ? 0 : Number(key) || 0, nl = Number($("cLessons").value) || 0, nb = Number($("cNextB").value) || 0, ns = Number($("cNextS").value) || 1;
+  var plan = tkey ? (c && c.planKey === tkey && Array.isArray(c.plan) && c.plan.length ? c.plan : PLAN_TEMPLATES[tkey]).slice() : per && nl ? lessonPlan(nl, per) : null;
+  var base = Number($("cBase").value) || 0;
+  if (tkey && nb) base = templateIndex(plan, nb, ns) || base;
+  if (per && nl && nb) base = (Math.min(nb, nl) - 1) * per + Math.min(ns, per);
+  var fresh = !base && !!plan && !!sd;
+  if (fresh) base = 1;
+  var from = sd && (fresh || sd > today) ? sd : today, first = toDate(from);
+  for (var k = 0; k < 7; k++) { var dd = addDays(toDate(from), k); if (days.indexOf(dd.getDay()) >= 0) { first = dd; break; } }
+  /* Lớp cũ chuyển sang khóa mới: không đặt startDate, để các buổi trước vẫn còn trong báo cáo. */
+  var start = c ? (c.startDate ? (c.level === $("cLevel").value && sd ? sd : c.startDate) : "") : (fresh || sd > today ? sd : "");
+  return { weekdays: days, tkey: tkey, per: per, lessons: nl, plan: plan, startDate: start, sessionBase: base, baseDate: base ? ymd(first) : "", total: plan ? plan.length : base ? Number($("cTotal").value) || 0 : 0 };
+}
+function khungPreview() {
+  var o = classCourse(), box = $("cKhung"), c = editingClass();
+  $("cStartDateL").hidden = !!(c && !c.startDate && c.level === $("cLevel").value);
+  if (!o.plan) { box.innerHTML = "<p>Lớp này không theo khung có sẵn. Muốn chia theo bài thì mở Tùy chọn khác.</p>"; return; }
+  var name = o.tkey ? "Khung " + o.tkey.replace(" moi", "").toUpperCase().replace(/(\d)/, " $1") : "Tự chia bài", x = Object.assign({ skips: (c && c.skips) || [] }, o), days = o.weekdays.length ? sessionDays(x) : {};
+  function at(n) { return days[n] ? " (" + dayLabel(toDate(days[n])) + ")" : ""; }
+  var ms = o.plan.map(function (t, k) { var m = milestone(k + 1, o.total, o.plan); return m ? '<span class="chip ms ' + msClass(m) + '">' + m + ": buổi " + (k + 1) + (days[k + 1] ? ", " + ddmm(days[k + 1]) : "") + "</span>" : ""; }).filter(Boolean).join(" ");
+  var open = box.querySelector("details[open]");
+  box.innerHTML = "<p><b>" + esc(name) + " · " + o.total + " buổi</b></p>" + (o.weekdays.length ? (o.sessionBase ? "<p>" + (o.sessionBase === 1 ? "Bắt đầu: buổi " : "Buổi tới: buổi ") + o.sessionBase + at(o.sessionBase) + ". Kết thúc: buổi " + o.total + at(o.total) + ".</p>" : "") : "<p>Chọn thứ học để xem ngày của từng buổi.</p>") + '<p class="meta" style="flex-wrap:wrap;gap:4px">' + ms + "</p><details" + (open ? " open" : "") + "><summary>Xem tên bài từng buổi</summary>" + sessionList(o.weekdays.length ? x : { plan: o.plan, total: o.total }, false) + "</details>";
+}
+["input", "change"].forEach(function (ev) { $("classForm").addEventListener(ev, khungPreview); });
 /* Giáo án chi tiết: script Google đọc các file giáo án của Vicky và lưu vào collection "lessonplans". */
 var LP_CACHE = {}, LP_CUR = null;
 function lpKey(c) {
@@ -1793,7 +1981,12 @@ function planRow(doc, n) {
 /* Giáo án sửa trong app (06/12/2026): lưu ở collection "lpedits", id = mãLớp_sốBuổi.
    fields = các mục chị đã sửa, base = nội dung Google Sheet lúc sửa (để biết Sheet có bản mới).
    Mục nào sửa thì dùng bản sửa; mục khác vẫn tự theo Google Sheet. Google Sheet không bị đổi. */
-function lpEdit(cid, n) { return (state.lpedits || []).filter(function (x) { return x.id === cid + "_" + n; })[0] || null; }
+/* Lớp theo khung 25/12/2026: id có thêm tên khung, để khi lớp lên trình độ mới thì bản sửa cũ không dính sang. */
+function lpEditId(cid, n) {
+  var c = state.classes.filter(function (x) { return x.id === cid; })[0], k = c ? lpKey(c).replace(/^tp:/, "") : "";
+  return cid + "_" + n + (isKhung(k) ? "_" + k.replace(/\W/g, "") : "");
+}
+function lpEdit(cid, n) { var id = lpEditId(cid, n); return (state.lpedits || []).filter(function (x) { return x.id === id; })[0] || null; }
 function cellText(v) { return String(v == null ? "" : v).replace(/\r\n/g, "\n").trim(); }
 function lpHeaders(doc) { return ((doc && doc.headers) || []).map(function (h) { return String(h == null ? "" : h).trim(); }); }
 function editedRow(c, doc, n) {
@@ -1822,9 +2015,10 @@ async function showPlan(classId, n) {
   LP_CUR = { id: classId, n: n };
   var dlg = $("planDlg"), key = lpKey(c);
   $("pdTitle").textContent = c.name + " · Buổi " + n + (c.total ? "/" + c.total : "");
-  $("pdSub").textContent = planLabel(c.plan, n) || "";
+  $("pdSub").textContent = planNice(c.plan, n) || "";
+  $("pdPrev").hidden = $("pdNext").hidden = false; $("pdAll").hidden = !(c.plan && c.plan.length);
   $("pdPrev").disabled = n <= 1; $("pdNext").disabled = !!c.total && n >= Number(c.total);
-  $("pdBody").innerHTML = '<p class="hint">Đang tải giáo án…</p>';
+  $("pdBody").innerHTML = '<p class="hint">Đang tải giáo án…</p>'; $("pdBody").scrollTop = 0;
   if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
   try {
     var doc = await loadPlanDoc(key);
@@ -1835,10 +2029,108 @@ async function showPlan(classId, n) {
     $("pdBody").innerHTML = '<p class="hint">Không tải được giáo án: ' + esc(e.message || e) + "</p>";
   }
 }
+function showSessions(classId) {
+  var c = state.classes.filter(function (x) { return x.id === classId; })[0], dlg = $("planDlg"); if (!c) return;
+  LP_CUR = null;
+  $("pdTitle").textContent = c.name + " · Các buổi học"; $("pdSub").textContent = (c.level ? c.level + " · " : "") + (c.total || 0) + " buổi. Bấm một buổi để xem giáo án.";
+  $("pdPrev").hidden = $("pdNext").hidden = $("pdAll").hidden = true;
+  $("pdBody").innerHTML = sessionList(c, !!lpKey(c));
+  if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+  $("pdBody").scrollTop = 0;
+}
+$("pdAll").addEventListener("click", function () { if (LP_CUR) showSessions(LP_CUR.id); });
+/* Giáo án trình bày theo mục (khung 25/12/2026). Dòng có dấu tab là hàng của bảng: chữ Hán, phiên âm, nghĩa. */
+var LP_OPEN = {};
+function lpSections(text) {
+  var out = [], cur = { h: "", lines: [] };
+  String(text || "").split(/\r?\n/).forEach(function (raw) {
+    var l = raw.replace(/\s+$/, ""), m = /^\s*(?:[一二三四五六七八九十]{1,3}、\s*(.+)|(热身\s*–.+))$/.exec(l);
+    if (!m) { if (l.trim()) cur.lines.push(l); return; }
+    var h = (m[1] || m[2]).trim(), rest = "", x = /^([^:：]{2,60})[:：]\s*(.+)$/.exec(h) || /^(.{4,60}?)\s*\((.{40,})\)[:：]?$/.exec(h);
+    if (x) { h = x[1].trim(); rest = x[2].trim(); }
+    if (cur.h || cur.lines.length) out.push(cur);
+    cur = { h: h.replace(/[:：]\s*$/, ""), lines: rest ? [rest] : [] };
+  });
+  if (cur.h || cur.lines.length) out.push(cur);
+  out.forEach(function (x) { x.kind = /补充生词/.test(x.h) ? "ext" : /^生词/.test(x.h) ? "vocab" : /^句型/.test(x.h) ? "pat" : ""; });
+  return out;
+}
+function lpRow(l, vocab) {
+  if (l.indexOf("\t") >= 0) { var a = l.replace(/^\s*•\s*/, "").split("\t"); return { zh: a[0], py: a[1] || "", vn: a.slice(2).join(" "), sub: /^\s*•/.test(l), eg: [] }; }
+  if (!vocab) return null;
+  var m = /^\s*\d+\.\s*(\*?[^\s(（:：A-Za-z][^(（:：]*?)\s*[(（]([^)）]+)[)）]\s*(?:\[([^\]]+)\])?\s*[:：]\s*(.+)$/.exec(l);
+  if (m) return { zh: m[1], py: m[2], vn: m[4] + (m[3] ? " (" + m[3] + ")" : ""), eg: [] };
+  m = /^\s*\d+\.\s*([㐀-鿿……，]+)\s+([^—–]+?)\s+[—–]\s+(.+)$/.exec(l);
+  return m ? { zh: m[1], py: m[2], vn: m[3], eg: [] } : null;
+}
+function lpBlock(lines, vocab) {
+  var html = "", rows = [], sub = false;
+  function flush() {
+    if (!rows.length) return;
+    html += '<table class="lpt' + (sub ? " sub" : "") + '">' + (sub ? "" : "<thead><tr><th>Tiếng Trung</th><th>Phiên âm</th><th>Nghĩa</th></tr></thead>") + "<tbody>" + rows.map(function (r) {
+      return "<tr" + (r.eg.length ? ' class="has-eg"' : "") + '><td class="zh" lang="zh">' + esc(r.zh) + '</td><td class="py">' + esc(r.py) + "</td><td>" + esc(r.vn) + "</td></tr>" + (r.eg.length ? '<tr><td class="eg" colspan="3">' + r.eg.map(esc).join("<br>") + "</td></tr>" : "");
+    }).join("") + "</tbody></table>";
+    rows = [];
+  }
+  lines.forEach(function (l) {
+    if (/^\s*Tiếng Trung\t/.test(l)) { flush(); return; }
+    var r = lpRow(l, vocab);
+    if (r) { if (rows.length && !!r.sub !== sub) flush(); sub = !!r.sub; rows.push(r); return; }
+    if (vocab && rows.length && /^\s*VD\s*[:：]/.test(l)) { rows[rows.length - 1].eg.push(l.trim()); return; }
+    flush(); html += "<p>" + linkText(l.trim()) + "</p>";
+  });
+  flush();
+  return html;
+}
+/* Link trong giáo án thành nút: "Slide bài giảng (PPT): https://…" */
+function lpLinks(row) {
+  var out = [], seen = {};
+  row.forEach(function (v) { String(v == null ? "" : v).split(/\r?\n/).forEach(function (l) {
+    var re = /(.*?)(https?:\/\/\S+)/g, m;
+    while ((m = re.exec(l))) {
+      var u = safeUrl(m[2]); if (!u || seen[u]) continue; seen[u] = 1;
+      out.push({ url: u, name: m[1].replace(/^[\s•\-–;,]+|[\s:：–-]+$/g, "") || (/presentation/.test(u) ? "Slide bài giảng" : "Tài liệu") });
+    }
+  }); });
+  return out;
+}
+function lpFold(key, title, body, open) {
+  if (!body) return "";
+  if (key in LP_OPEN) open = LP_OPEN[key];
+  return '<details data-lpo="' + esc(key) + '"' + (open ? " open" : "") + "><summary>" + esc(title) + "</summary>" + body + "</details>";
+}
+function lpView(shown, hs, edited) {
+  var low = hs.map(function (h) { return h.toLowerCase(); }), used = {};
+  function get(k) { var i = low.indexOf(k); used[k] = 1; return i >= 0 ? cellText(shown[i]) : ""; }
+  function para(t) { return t ? lpBlock(t.split("\n").filter(function (l) { return l.trim(); }), false) : ""; }
+  var html = "", links = lpLinks(shown), goal = get("muctieu"), secs = lpSections(get("noidungbaihoc")), hw = get("baitapvenha"), ti = low.indexOf("tenbaihoc");
+  used.tenbaihoc = 1;
+  if (ti >= 0 && hs[ti] in edited) html += '<section class="pdsec"><h4>Tên bài</h4><div>' + para(cellText(shown[ti])) + "</div></section>";
+  if (goal) html += '<section class="pdsec lp-goal"><h4>Mục tiêu</h4><div>' + para(goal) + "</div></section>";
+  if (links.length) html += '<div class="lp-links">' + links.map(function (x) { return '<a class="btn quiet sm" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.name) + "</a>"; }).join("") + "</div>";
+  var tables = secs.filter(function (x) { return x.kind; }), rest = secs.filter(function (x) { return !x.kind; });
+  tables.forEach(function (x) { html += '<section class="pdsec"><h4>' + esc(x.h) + "</h4><div>" + lpBlock(x.lines, x.kind !== "pat") + "</div></section>"; });
+  var main = tables.length ? -1 : Math.max(0, rest.map(function (x) { return /^课文/.test(x.h); }).indexOf(true));
+  rest.forEach(function (x, i) { html += lpFold(x.h.replace(/\s*\(.*$/, "") || "Nội dung", x.h || "Nội dung", lpBlock(x.lines, false), i === main); });
+  var plan = get("lessonplan"); html += lpFold("lessonplan", "Tiến trình buổi dạy", /^https?:\/\/\S+$/.test(plan) ? "" : para(plan), false);
+  if (hw) html += '<section class="pdsec"><h4>Bài tập về nhà</h4><div>' + para(hw) + '</div><div class="actions"><button class="btn quiet sm" type="button" data-lpact="copyhw">Chép để gửi phụ huynh</button></div></section>';
+  hs.forEach(function (h, k) { if (!used[low[k]] && !LP_SKIP.test(h)) html += lpFold(low[k], lpName(h), para(cellText(shown[k])), false); });
+  return '<div class="lpk">' + html + "</div>";
+}
+$("pdBody").addEventListener("toggle", function (e) { var k = e.target.dataset && e.target.dataset.lpo; if (k) LP_OPEN[k] = e.target.open; }, true);
+/* Khi sửa, dấu tab hiện thành " | " cho dễ gõ. */
+function tabOut(t) { return t.replace(/\t/g, " | "); }
+function tabIn(t, sheet) { return sheet.indexOf("\t") >= 0 ? t.replace(/[ \t]*\|[ \t]*/g, "\t") : t; }
 function renderPlanBody() {
   var P = LP_CUR; if (!P) return;
   var c = state.classes.filter(function (x) { return x.id === P.id; })[0], doc = P.doc, n = P.n, row = doc && planRow(doc, n);
   if (!c) return;
+  var kh = isKhung(String(P.key || "").replace(/^tp:/, "")), SRC = kh ? "khung chung" : "Google Sheet";
+  if (!row && kh) {
+    $("pdBody").innerHTML = '<p class="hint">Giáo án chi tiết của khung này chưa có trong app. Chị vào Tiện ích, mục Giáo án theo khung, rồi chọn file Excel giáo án.</p><div class="actions"><button class="btn" type="button" id="pdGoTools">Mở Tiện ích</button></div>';
+    $("pdGoTools").addEventListener("click", function () { $("pdClose").click(); showTab("tools"); $("khungTool").scrollIntoView({ block: "center" }); });
+    return;
+  }
   if (!row) {
     $("pdBody").innerHTML = '<p class="hint">Chưa có giáo án cho buổi này. App đọc tab <b>' + esc(String(P.key || "").replace(/^tp:/, "")) + '</b>; nếu tab chưa có dòng buổi ' + n + ', thêm vào Google Sheets rồi chạy lại hàm layGiaoAn trong script.</p>';
     return;
@@ -1846,9 +2138,9 @@ function renderPlanBody() {
   var e = lpEdit(c.id, n), hs = lpHeaders(doc), html = "";
   if (P.mode === "edit") {
     var cur = editedRow(c, doc, n);
-    html += '<p class="hint" style="margin-top:0">Sửa trực tiếp rồi bấm Lưu. Bản sửa chỉ lưu trong app, Google Sheet giữ nguyên.</p>';
+    html += '<p class="hint" style="margin-top:0">Sửa trực tiếp rồi bấm Lưu. ' + (kh ? "Chỉ lớp này đổi, khung chung giữ nguyên. Mỗi từ hoặc câu một dòng: chữ Hán | phiên âm | nghĩa." : "Bản sửa chỉ lưu trong app, Google Sheet giữ nguyên.") + "</p>";
     lpEditable(doc).forEach(function (x) {
-      html += '<section class="pdsec"><h4><label for="lpf-' + x.k + '">' + esc(lpName(x.hd)) + '</label></h4><textarea class="grow lp-ta" id="lpf-' + x.k + '" data-lph="' + esc(x.hd) + '">' + esc(cellText(cur[x.k])) + "</textarea></section>";
+      html += '<section class="pdsec"><h4><label for="lpf-' + x.k + '">' + esc(lpName(x.hd)) + '</label></h4><textarea class="grow lp-ta" id="lpf-' + x.k + '" data-lph="' + esc(x.hd) + '">' + esc(kh ? tabOut(cellText(cur[x.k])) : cellText(cur[x.k])) + "</textarea></section>";
     });
     html += '<div class="actions lp-tools"><button class="btn" type="button" data-lpact="save">Lưu giáo án</button><button class="btn quiet" type="button" data-lpact="cancel">Hủy</button></div>';
     $("pdBody").innerHTML = html;
@@ -1858,15 +2150,16 @@ function renderPlanBody() {
   }
   var orig = P.mode === "orig", shown = orig ? row : editedRow(c, doc, n), edited = e && e.fields ? e.fields : {};
   html += '<div class="actions lp-tools">' + (orig ? "" : '<button class="btn sm" type="button" data-lpact="edit">Sửa giáo án</button>') +
-    (e ? '<button class="btn quiet sm" type="button" data-lpact="' + (orig ? "view" : "orig") + '">' + (orig ? "Xem bản đã sửa" : "Xem bản Google Sheet") + '</button><button class="btn quiet sm" type="button" data-lpact="reset">Bỏ bản sửa</button>' : "") + "</div>";
+    (e ? '<button class="btn quiet sm" type="button" data-lpact="' + (orig ? "view" : "orig") + '">' + (orig ? "Xem bản đã sửa" : "Xem bản " + SRC) + '</button><button class="btn quiet sm" type="button" data-lpact="reset">Bỏ bản sửa</button>' : "") + "</div>";
   if (e && !orig) {
-    html += '<p class="hint lp-note">Đã sửa trong app lúc ' + esc(e.at ? new Date(e.at).toLocaleString("vi-VN") : "") + ". Mục có dấu ✎ là mục chị đã sửa; các mục khác vẫn theo Google Sheet.</p>";
+    html += '<p class="hint lp-note">Đã sửa trong app lúc ' + esc(e.at ? new Date(e.at).toLocaleString("vi-VN") : "") + ". " + (kh ? "Mục đã sửa riêng cho lớp này: " + esc(Object.keys(edited).map(lpName).join(", ")) : "Mục có dấu ✎ là mục chị đã sửa") + "; các mục khác vẫn theo " + SRC + ".</p>";
     lpConflicts(doc, row, e).forEach(function (hd) {
-      html += '<div class="lp-conflict"><b>Google Sheet có bản mới ở mục ' + esc(lpName(hd)) + '.</b> Chị muốn giữ bản của mình hay lấy bản mới?<div class="actions"><button class="btn quiet sm" type="button" data-lpact="keep" data-lph="' + esc(hd) + '">Giữ bản của tôi</button><button class="btn quiet sm" type="button" data-lpact="take" data-lph="' + esc(hd) + '">Lấy bản mới từ Sheet</button></div></div>';
+      html += '<div class="lp-conflict"><b>' + capFirst(SRC) + ' có bản mới ở mục ' + esc(lpName(hd)) + '.</b> Chị muốn giữ bản của mình hay lấy bản mới?<div class="actions"><button class="btn quiet sm" type="button" data-lpact="keep" data-lph="' + esc(hd) + '">Giữ bản của tôi</button><button class="btn quiet sm" type="button" data-lpact="take" data-lph="' + esc(hd) + '">Lấy bản mới</button></div></div>';
     });
   }
-  if (orig) html += '<p class="hint lp-note">Đang xem bản gốc trên Google Sheet.</p>';
-  shown.forEach(function (v, k) {
+  if (orig) html += '<p class="hint lp-note">Đang xem bản gốc trên ' + SRC + '.</p>';
+  if (kh) html += lpView(shown, hs, orig ? {} : edited);
+  else shown.forEach(function (v, k) {
     var hd = String(hs[k] == null ? "" : hs[k]).trim();
     if (!v || !String(v).trim()) return;
     if (hd && LP_SKIP.test(hd)) return;
@@ -1880,7 +2173,7 @@ function renderPlanBody() {
 }
 function lpRefresh() { if (LP_CUR && LP_CUR.doc && LP_CUR.mode !== "edit" && $("planDlg").open) renderPlanBody(); if (!$("hsPage").hidden && typeof renderProfile === "function") renderProfile(); if (!state.reviewTyping && !state.reviewEdited) renderReview(); }
 async function lpSave(fields, base) {
-  var P = LP_CUR, id = P.id + "_" + P.n;
+  var P = LP_CUR, id = lpEditId(P.id, P.n);
   if (!db) { saveFail(); return; }
   if (!Object.keys(fields).length) await db.doc("lpedits/" + id).delete();
   else await db.doc("lpedits/" + id).set({ classId: P.id, n: P.n, fields: fields, base: base, at: new Date().toISOString() });
@@ -1892,11 +2185,17 @@ $("pdBody").addEventListener("click", async function (ev) {
   function sheetOf(hd) { var k = hs.indexOf(hd); return k >= 0 && row ? cellText(row[k]) : ""; }
   try {
     if (act === "edit" || act === "orig" || act === "view") { P.mode = act; renderPlanBody(); return; }
+    if (act === "copyhw") {
+      var cc = state.classes.filter(function (x) { return x.id === P.id; })[0], tx = "Bài tập về nhà buổi " + P.n + (cc ? " – " + cc.name : "") + "\n" + lpField(cc, P.doc, P.n, "baitapvenha");
+      if (!navigator.clipboard) { b.textContent = "Máy này chưa chép tự động được"; return; }
+      navigator.clipboard.writeText(tx).then(function () { b.textContent = "Đã chép, chị dán vào Zalo nhé"; }, function () { b.textContent = "Chưa chép được, chị thử lại nhé"; });
+      return;
+    }
     if (act === "cancel") { P.mode = "view"; renderPlanBody(); return; }
     if (act === "save") {
       var fields = {}, base = {};
       $("pdBody").querySelectorAll("textarea[data-lph]").forEach(function (t) {
-        var hd = t.dataset.lph, v = cellText(t.value), sv = sheetOf(hd);
+        var hd = t.dataset.lph, sv = sheetOf(hd), v = cellText(isKhung(String(P.key).replace(/^tp:/, "")) ? tabIn(t.value, sv) : t.value);
         if (v !== sv) { fields[hd] = v; base[hd] = sv; }
       });
       b.disabled = true; b.textContent = "Đang lưu…";
@@ -1906,7 +2205,7 @@ $("pdBody").addEventListener("click", async function (ev) {
     }
     if (act === "reset") {
       if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Bấm lần nữa để bỏ bản sửa"; return; }
-      await lpSave({}, {}); P.mode = "view"; AUTO = {}; renderPlanBody(); setSync("Đã quay về bản Google Sheet."); return;
+      await lpSave({}, {}); P.mode = "view"; AUTO = {}; renderPlanBody(); setSync("Đã quay về bản gốc."); return;
     }
     if ((act === "keep" || act === "take") && e) {
       var hd = b.dataset.lph, f = Object.assign({}, e.fields), bs = Object.assign({}, e.base || {});
@@ -1922,24 +2221,19 @@ function lessonPlan(n, per) { var out = []; for (var b = 1; b <= n; b++) for (va
 $("classForm").addEventListener("submit", async function (e) {
   e.preventDefault();
   if (!db) { saveFail(); return; }
-  var days = Array.prototype.slice.call(document.querySelectorAll('input[name="cDays"]:checked')).map(function (x) { return Number(x.value); });
+  var o = classCourse(), days = o.weekdays;
   if (!days.length) { setSync("Chọn ít nhất một thứ trong tuần.", true); return; }
   if ($("cEnd").value <= $("cStart").value) { setSync("Giờ kết thúc phải sau giờ bắt đầu.", true); return; }
-  var base = Number($("cBase").value) || 0, today = startOfDay(new Date()), first = today;
-  for (var k = 0; k < 7; k++) { var dd = addDays(today, k); if (days.indexOf(dd.getDay()) >= 0) { first = dd; break; } }
-  var tkey = PLAN_TEMPLATES[$("cPer").value] ? $("cPer").value : "";
-  var per = tkey ? 0 : Number($("cPer").value) || 0, nl = Number($("cLessons").value) || 0, nb = Number($("cNextB").value) || 0;
-  if (tkey && nb) base = templateIndex(PLAN_TEMPLATES[tkey], nb, Number($("cNextS").value) || 1) || base;
-  if (per && nl && nb) base = (Math.min(nb, nl) - 1) * per + Math.min(Number($("cNextS").value) || 1, per);
-  var body = { name: $("cName").value.trim(), weekdays: days, weekday: days[0], start: $("cStart").value, end: $("cEnd").value, link: $("cLink").value.trim(), place: $("cPlace").value, level: $("cLevel").value, studentId: $("cStudent").value, sessionBase: base, baseDate: base ? ymd(first) : "", total: base ? (Number($("cTotal").value) || 0) : 0 };
+  var body = { name: $("cName").value.trim(), weekdays: days, weekday: days[0], start: $("cStart").value, end: $("cEnd").value, link: $("cLink").value.trim(), place: $("cPlace").value, level: $("cLevel").value, studentId: $("cStudent").value, sessionBase: o.sessionBase, baseDate: o.baseDate, startDate: o.startDate, total: o.total };
   body.times = parseTimes($("cTimes").value);
   body.lpTab = $("cLpTab").value.trim();
-  if (tkey) Object.assign(body, { plan: PLAN_TEMPLATES[tkey].slice(), total: PLAN_TEMPLATES[tkey].length, planKey: tkey, lessons: 0, perLesson: 0, trackMark: true });
-  else if (per && nl) Object.assign(body, { planKey: "", plan: lessonPlan(nl, per), total: nl * per, lessons: nl, perLesson: per, trackMark: true });
+  if (o.tkey) Object.assign(body, { plan: o.plan, planKey: o.tkey, lessons: 0, perLesson: 0, trackMark: true });
+  else if (o.plan) Object.assign(body, { planKey: "", plan: o.plan, lessons: o.lessons, perLesson: o.per, trackMark: true });
   else if (state.editClass) Object.assign(body, { lessons: 0, perLesson: 0 });
   try {
     if (state.editClass) await db.doc("classes/" + state.editClass).update(body);
     else await db.collection("classes").add(Object.assign(body, { skips: [] }));
+    AUTO = {};
     resetClassForm();
     $("classBox").open = false;
   } catch (x) { saveFail(); }
@@ -1957,6 +2251,16 @@ function sessionOf(cid, date) { return state.sessions.filter(function (r) { retu
 /* Lấy từ vựng và mẫu câu của buổi từ giáo án chi tiết (cột NoiDungBaiHoc); buổi 2 của bài dùng lại từ của buổi 1. */
 function parsePlanContent(text) {
   var vocab = [], pattern = [], mode = "";
+  if (String(text || "").indexOf("\t") >= 0) {
+    lpSections(text).forEach(function (s) {
+      if (s.kind !== "vocab" && s.kind !== "pat") return;
+      s.lines.forEach(function (l) {
+        var r = /^\s*Tiếng Trung\t/.test(l) ? null : lpRow(l, false); if (!r || r.sub) return;
+        if (s.kind === "vocab") vocab.push(r.zh + (r.py ? " " + r.py : "") + ": " + r.vn); else pattern.push(r.zh + (r.vn ? " – " + r.vn : ""));
+      });
+    });
+    return { vocab: vocab, pattern: pattern };
+  }
   String(text || "").split(/\r?\n/).forEach(function (raw) {
     var l = raw.trim();
     if (!l) { if (mode === "p") mode = ""; return; }
@@ -2961,30 +3265,34 @@ document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$
 window.addEventListener("resize", function () { if (!$("shotView").hidden) fitShot(); });
 
 function resetClassForm() {
-  state.editClass = null; $("classForm").reset(); setPlace("center");
+  state.editClass = null; $("classForm").reset(); setPlace("center"); setPer(LEVEL_TEMPLATE[$("cLevel").value] || "");
+  $("cStartDate").value = ymd(new Date()); $("cMore").open = false; khungPreview();
   $("cSave").textContent = "Thêm lớp"; $("cCancel").hidden = true; $("classSummary").textContent = "Thêm lớp cố định hằng tuần";
 }
 $("cCancel").addEventListener("click", resetClassForm);
-function editClass(id) {
-  var c = state.classes.filter(function (x) { return x.id === id; })[0];
-  if (!c) return;
-  state.editClass = id;
-  var today = ymd(startOfDay(new Date())), n = nextOccurrence(c, today);
-  $("cName").value = c.name || ""; setPlace(c.place || "own"); $("cLevel").value = c.level || ""; $("cStart").value = c.start; $("cEnd").value = c.end; $("cLink").value = c.link || ""; $("cStudent").value = c.studentId || "";
-  $("cBase").value = n && n.session ? n.session : ""; $("cTotal").value = c.total || 24;
-  $("cTimes").value = timesText(c.times);
-  $("cLpTab").value = c.lpTab || "";
-  var per = Number(c.perLesson) || 0;
-  $("cPer").value = per ? String(per) : ""; $("cLessons").value = per ? (c.lessons || "") : "";
+/* Điền phần khung bài học của lớp đang sửa. */
+function fillCourse(c) {
+  var n = nextOccurrence(c, c.startDate && c.startDate > ymd(new Date()) ? c.startDate : ymd(new Date())), per = Number(c.perLesson) || 0;
+  $("cBase").value = n && n.session > 0 ? n.session : ""; $("cTotal").value = c.total || 24;
+  $("cStartDate").value = c.startDate || ""; $("cLpTab").value = c.lpTab || "";
+  setPer(c.planKey && PLAN_TEMPLATES[c.planKey] ? c.planKey : per ? String(per) : ""); $("cLessons").value = per ? (c.lessons || "") : "";
   if (c.planKey && PLAN_TEMPLATES[c.planKey]) {
-    $("cPer").value = c.planKey;
     var cur = n && n.session && c.plan && c.plan[n.session - 1], mm = /^Bài (\d+)(?: · Buổi (\d+))?/.exec(cur || "");
     $("cNextB").value = mm ? mm[1] : ""; $("cNextS").value = mm && mm[2] ? mm[2] : "1";
   } else {
     $("cNextB").value = per && n && n.session ? Math.ceil(n.session / per) : ""; $("cNextS").value = per && n && n.session ? String((n.session - 1) % per + 1) : "1";
   }
+}
+$("cStartDate").addEventListener("change", function () { if (editingClass()) { $("cBase").value = ""; $("cNextB").value = ""; $("cNextS").value = "1"; } });
+function editClass(id) {
+  var c = state.classes.filter(function (x) { return x.id === id; })[0];
+  if (!c) return;
+  state.editClass = id;
+  $("cName").value = c.name || ""; setPlace(c.place || "own"); $("cLevel").value = c.level || ""; $("cStart").value = c.start; $("cEnd").value = c.end; $("cLink").value = c.link || ""; $("cStudent").value = c.studentId || "";
+  $("cTimes").value = timesText(c.times);
   var days = classDays(c);
   document.querySelectorAll('input[name="cDays"]').forEach(function (x) { x.checked = days.indexOf(Number(x.value)) >= 0; });
+  fillCourse(c); $("cMore").open = true; khungPreview();
   $("cSave").textContent = "Lưu thay đổi"; $("cCancel").hidden = false; $("classSummary").textContent = "Sửa lớp";
   showTab("cal"); $("classBox").open = true; $("classBox").scrollIntoView({ block: "center" });
 }
@@ -3031,6 +3339,7 @@ function renderGmailInfo() {
 }
 
 function startApp() {
+  resetClassForm();
   var saved = null;
   try { saved = localStorage.getItem("vicky-tab"); } catch (e) {}
   showTab(["tasks", "plan", "cal", "students", "notes", "tools", "report"].indexOf(saved) >= 0 ? saved : "tasks");
@@ -3322,7 +3631,7 @@ function repClassStats(c, from, to) {
   var now = new Date(), o = { c: c, held: [], cancelled: [], upcoming: [], hours: 0, started: "", ended: "", att: { co: 0, muon: 0, phep: 0, khong: 0 }, hwDu: 0, hwN: 0, marked: 0 };
   var total = Number(c.total) || 0;
   repDays(from, to).forEach(function (day) {
-    if (classDays(c).indexOf(toDate(day).getDay()) < 0) return;
+    if (classDays(c).indexOf(toDate(day).getDay()) < 0 || beforeStart(c, day)) return;
     if ((c.skips || []).indexOf(day) >= 0) { o.cancelled.push(day); return; }
     var t = classTime(c, day), n = sessionAt(c, day);
     if (total && n > total) return; /* khóa đã hết: không tính buổi vượt tổng số buổi */
