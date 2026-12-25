@@ -945,8 +945,8 @@ module.exports.push(
 );
 ;var s=module.exports;s.forEach(function(r){if(r.id==='k1')r.data.plan=["Ngữ âm · Buổi 1 · 声调、单韵母", "Ngữ âm · Buổi 2 · 声母、拼音字母", "Ngữ âm · Buổi 3 · 复韵母、鼻韵母、字母歌", "Bài 1 · 你好！", "Bài 2 · 你叫什么？", "Bài 3 · 他是谁？", "Bài 4 · Buổi 1 · 我家有四口人", "Bài 4 · Buổi 2 · 我家有四口人", "Bài 5 · 我6岁", "Bài 6 · Buổi 1 · 你的个子真高！", "Bài 6 · Buổi 2 · 你的个子真高！", "Ôn tập giữa khóa (期中复习)", "Kiểm tra giữa khóa (期中考试)", "Bài 7 · Buổi 1 · 这是谁的狗？", "Bài 7 · Buổi 2 · 这是谁的狗？", "Bài 8 · Buổi 1 · 我去商店", "Bài 8 · Buổi 2 · 我去商店", "Bài 9 · Buổi 1 · 今天星期几？", "Bài 9 · Buổi 2 · 今天星期几？", "Bài 10 · 现在几点？", "Bài 11 · 你吃什么？", "Ôn tập cuối khóa (期末复习)", "Ôn tập cuối khóa (期末复习)", "Kiểm tra cuối khóa (期末考试)"];});return s;})();
 (function(){
- var DB = JSON.parse(localStorage.getItem("fakedb")||"null") || window.__SEED || [];
- function save(){ localStorage.setItem("fakedb", JSON.stringify(DB)); }
+ var DB = JSON.parse(localStorage.getItem("fakedb-v55")||"null") || window.__SEED || [];
+ function save(){ localStorage.setItem("fakedb-v55", JSON.stringify(DB)); }
  function q(table){ var f=[], op="select", payload=null, single=false;
   var o={ select:function(){return o;}, eq:function(k,v){f.push([k,v]);return o;}, maybeSingle:function(){single=true;return o;},
    upsert:function(row){op="upsert";payload=row;return o;}, delete:function(){op="delete";return o;}, order:function(){return o;}, in:function(){return o;}, limit:function(){return o;},
