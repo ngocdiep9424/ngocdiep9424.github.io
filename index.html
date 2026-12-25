@@ -3545,7 +3545,7 @@ function aiPrompt(me) {
 /* Bắt lỗi phiên âm (25/12/2026): AI hay "đọc hộ" gāoxīng thành gāoxìng. Vì vậy AI chỉ chép nguyên văn, đọc hai lượt độc lập,
    còn đúng sai do app so với từ điển. Hai lượt đọc khác nhau thì đưa vào mục cần chị xem lại, không tự kết luận. */
 var AI_READ = "chép lại nguyên văn từng chỗ học sinh viết phiên âm, đủ mọi câu, kể cả câu đúng. where là số câu, ví dụ \"Câu 3\"; hanzi là chữ Hán mà phiên âm đó đọc; pinyin là đúng từng chữ cái và dấu nhìn thấy, giữ nguyên lỗi, TUYỆT ĐỐI không sửa theo cách đọc đúng; tones là hình dấu của từng âm tiết, cách nhau dấu cách: 1 nét ngang, 2 nét đi lên, 3 nét võng, 4 nét đi xuống, 0 không có dấu. Không có phiên âm thì để danh sách trống.";
-function aiNoPinyin(line) { var m = /^([^a-zA-Zà-ỹÀ-Ỹāēīōūǖǎěǐǒǔǚǜ:：]+)[^:：]*[:：]\s*(.*)$/.exec(line); return m ? m[1].trim() + ": " + m[2] : (line.match(/[㐀-鿿]+/g) || []).join(""); }
+function aiNoPinyin(line) { var p = vparse(line); if (p && p.vn) return p.hz + ": " + p.vn; var m = /^([^a-zA-Zà-ỹÀ-Ỹāēīōūǖǎěǐǒǔǚǜ:：]+)[^:：]*[:：]\s*(.*)$/.exec(line); return m ? m[1].trim() + ": " + m[2] : (line.match(/[㐀-鿿]+/g) || []).join(""); }
 function aiRowSchema() { var S = { type: "string" }; return { type: "array", items: { type: "object", properties: { where: S, hanzi: S, pinyin: S, tones: S }, propertyOrdering: ["where", "hanzi", "pinyin", "tones"], required: ["where", "hanzi", "pinyin", "tones"] } }; }
 function pyKey(t) { return String(t || "").normalize("NFC").toLowerCase().replace(/ɑ/g, "a").replace(/ɡ/g, "g").replace(/[ăĕĭŏŭ]/g, function (c) { return "ǎěǐǒǔ"["ăĕĭŏŭ".indexOf(c)]; }).replace(/[^a-zà-ÿāēīōūǎěǐǒǔǖǘǚǜ]/g, ""); }
 function pyBare(k) { return k.normalize("NFD").replace(/[\u0300\u0301\u0304\u030c]/g, "").normalize("NFC"); }
@@ -3577,7 +3577,7 @@ async function aiReadings(hz, book) {
 function aiBook(cid, date) {
   var c = state.classes.filter(function (x) { return x.id === cid; })[0], b = {};
   state.sessions.filter(function (s) { return s.classId === cid && s.date <= date; }).map(function (s) { return s.date; }).concat([date]).forEach(function (d) {
-    vocabOf(c, d).forEach(function (l) { var m = /^([㐀-鿿]+)\s+([^:：]+)[:：]/.exec(l); if (m && isPinyin(m[2])) b[m[1]] = m[2].trim(); });
+    vocabOf(c, d).forEach(function (l) { var p = vparse(l); if (p && p.py && /^[㐀-鿿]+$/.test(p.hz) && isPinyin(p.py)) b[p.hz] = p.py.trim(); });
   });
   return b;
 }
