@@ -758,10 +758,8 @@ body.hs-open { overflow: hidden; }
       </div>
       <details class="att-box" id="sessBox">
         <summary><strong>Nội dung buổi học</strong> <span class="status" id="sessSum" style="margin:0"></span></summary>
-        <div class="fld-head" style="margin-top:8px"><label for="sVocab">Từ vựng buổi này (mỗi dòng một từ: Hán – pinyin – nghĩa)</label><button class="btn quiet sm big-btn" type="button" data-big="sVocab" aria-label="Phóng to ô Từ vựng">⛶ Phóng to</button></div><textarea class="grow" id="sVocab" data-sf="vocab" maxlength="4000" placeholder="家 – jiā – nhà&#10;学校 – xuéxiào – trường học&#10;(chỉ cần gõ chữ Hán, app tự thêm pinyin và nghĩa)"></textarea>
-        <p class="vocab-hint" id="vocabHint">Chỉ cần gõ chữ Hán, mỗi dòng một từ. Bấm ra ngoài ô là app tự thêm pinyin và nghĩa tiếng Việt, chị sửa lại nếu cần. Nghĩa lấy từ từ điển mở <a href="https://github.com/ph0ngp/CVDICT" target="_blank" rel="noopener">CVDICT</a>.</p>
-        <div class="fld-head"><label for="sPattern">Mẫu câu, ngữ pháp (mỗi câu một dòng: Hán – pinyin – nghĩa)</label><button class="btn quiet sm big-btn" type="button" data-big="sPattern" aria-label="Phóng to ô Mẫu câu">⛶ Phóng to</button></div><textarea class="grow" id="sPattern" data-sf="pattern" maxlength="4000" placeholder="A 比 B + tính từ&#10;今天比昨天热。– Jīntiān bǐ zuótiān rè. – Hôm nay nóng hơn hôm qua.&#10;(dòng cấu trúc đứng riêng, câu ví dụ chỉ cần gõ chữ Hán)"></textarea>
-        <p class="vocab-hint" id="patHint">Dòng cấu trúc (như A 比 B + tính từ) để riêng một dòng, câu ví dụ để ở dòng dưới. Câu ví dụ chỉ cần gõ chữ Hán, bấm ra ngoài ô là app thêm pinyin và nghĩa.</p>
+        <div class="fld-head" style="margin-top:8px"><label for="sVocab">Từ vựng và mẫu câu (mỗi dòng: Hán – pinyin – nghĩa)</label><button class="btn quiet sm big-btn" type="button" data-big="sVocab" aria-label="Phóng to ô Từ vựng và mẫu câu">⛶ Phóng to</button></div><textarea class="grow" id="sVocab" data-sf="lesson" maxlength="8000" placeholder="家&#10;学校&#10;&#10;Mẫu câu:&#10;今天比昨天热。&#10;(chỉ cần gõ chữ Hán, app tự thêm pinyin và nghĩa)"></textarea>
+        <p class="vocab-hint" id="vocabHint">Chỉ cần gõ chữ Hán, mỗi dòng một từ hoặc một câu, rồi bấm ra ngoài ô là app tự thêm pinyin và nghĩa. Từ nằm trên dòng "Mẫu câu:", câu nằm dưới. Nghĩa của từ lấy từ từ điển mở <a href="https://github.com/ph0ngp/CVDICT" target="_blank" rel="noopener">CVDICT</a>.</p>
         <div class="fld-head"><label for="sHwGiven">Bài tập về nhà giao hôm nay</label><button class="btn quiet sm big-btn" type="button" data-big="sHwGiven" aria-label="Phóng to ô Bài tập về nhà">⛶ Phóng to</button></div><textarea class="grow short" id="sHwGiven" data-sf="hwGiven" maxlength="1000" placeholder="VD: Chép mỗi từ 1 dòng, làm bài 1-3 SBT trang 12"></textarea>
         <div class="two">
           <label for="sMaxTest">Điểm tối đa bài kiểm tra<input id="sMaxTest" data-sf="maxTest" type="number" min="0" max="1000" placeholder="VD: 20"></label>
@@ -2371,8 +2369,11 @@ function pnSess(c, n, date) {
 function pnParts(c, n, date) {
   var p = pnPreset(c, n), x = p ? pnSplit(p.text.join("\n")) : pnFromPlan(c, n), s = pnSess(c, n, date), kid = !/^hsk/.test(pnCourse(c));
   x.src = "";
-  if (s && String(s.vocab || "").trim()) { x.vocab = pnLines(s.vocab).map(vocabFmt); x.src = "1"; }
-  if (s && String(s.pattern || "").trim()) { x.pat = normPattern(s.pattern).split("\n"); x.src = "1"; }
+  var own = s ? wordLines(s.vocab) : [], ownP = s ? patClean(s.pattern) : "";
+  if (own.length) { x.vocab = own.map(vocabFmt); x.src = "1"; }
+  if (ownP) { x.pat = normPattern(ownP).split("\n"); x.src = "1"; }
+  /* Lời chào chị ghi trong ô của đúng buổi này: đưa lên đầu tin, một lần. */
+  x.lead = s ? pnLines(s.vocab).concat(pnLines(s.pattern)).filter(function (l, i, a) { return isGreet(l) && a.indexOf(l) === i; }) : [];
   if (s && String(s.hwGiven || "").trim()) { x.hw = pnLines(s.hwGiven).map(pnBullet); x.src = "1"; }
   if (!x.vocab.length) { var a = autoContent(c, n); if (a && a.review && a.vocab.length) { x.vocab = a.vocab.map(vocabFmt); x.vH = "Từ ôn tập (" + a.review + ")"; } }
   if (!x.hw.some(function (l) { return /clip|video/i.test(l); })) x.hw.push(kid ? "- Quay clip con đọc từ và mẫu câu, gửi cho cô" : "- Quay clip đọc từ và mẫu câu, gửi cho cô");
@@ -2380,7 +2381,7 @@ function pnParts(c, n, date) {
   return x;
 }
 function pnRender(x) {
-  var out = [x.title], secs = [[x.kid ? "Nội dung con học hôm nay" : "Nội dung học hôm nay", x.goal], [x.vH || "Từ mới", x.vocab], ["Mẫu câu", x.pat], ["Bài tập về nhà", x.hw]];
+  var out = (x.lead && x.lead.length ? x.lead.concat("") : []).concat(x.title), secs = [[x.kid ? "Nội dung con học hôm nay" : "Nội dung học hôm nay", x.goal], [x.vH || "Từ mới", x.vocab], ["Mẫu câu", x.pat], ["Bài tập về nhà", x.hw]];
   if (x.topic) out.push("Chủ đề: " + x.topic);
   var empty = !x.goal.length && !x.vocab.length && !x.pat.length;
   if (empty) secs[0][1] = ["- "];
@@ -2586,7 +2587,7 @@ function ensureAuto(c, n) {
       var seen = {}, bai = [];
       for (var j = rg[0]; j <= rg[1]; j++) {
         if (/复习|考试|ôn tập|kiểm tra/i.test(plan[j - 1] || "")) continue;
-        var ss = sessionByN(c, j), lines = ss && ss.vocab ? String(ss.vocab).split(/\r?\n/).filter(function (x) { return x.trim(); }) : planContent(c, doc, j).vocab;
+        var ss = sessionByN(c, j), own = ss ? wordLines(ss.vocab) : [], lines = own.length ? own : planContent(c, doc, j).vocab;
         lines.forEach(function (w) { var kk = wkey(w); if (kk && !seen[kk]) { seen[kk] = 1; out.vocab.push(vocabFmt(w.trim())); } });
         var bm = /^Bài (\d+)/.exec(plan[j - 1] || ""); if (bm && bai.indexOf(bm[1]) < 0) bai.push(bm[1]);
       }
@@ -2602,36 +2603,122 @@ function ensureAuto(c, n) {
 function rvN(c, date) { return sessionAt(c, date) || Number(PN_PICK[c.id + "|" + date]) || 0; }
 function vocabOf(c, date) {
   var s = sessionOf(c.id, date);
-  if (s.vocab) return String(s.vocab).split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+  var own = wordLines(s.vocab); if (own.length) return own;
   var a = autoContent(c, rvN(c, date));
   return a ? a.vocab : [];
 }
+function patClean(t) { return String(t || "").split(/\r?\n/).filter(function (l) { return !isNote(l); }).join("\n").trim(); }
 function patternOf(c, date) {
   var s = sessionOf(c.id, date);
-  if (s.pattern) return String(s.pattern);
+  if (s.pattern) return patClean(s.pattern);
   var a = autoContent(c, rvN(c, date));
   return a ? a.pattern.join("\n") : "";
 }
 /* Một dòng từ hoặc câu (mẫu 25/12/2026): "家 – jiā – nhà", "今天比昨天热。– Jīntiān bǐ zuótiān rè. – Hôm nay nóng hơn hôm qua."
    Dòng kiểu cũ "家 jiā: nhà" vẫn đọc được. */
 var LATIN = /[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/;
-function pyLike(t) { return isPinyin(String(t || "").replace(/[.,!?;:…'"“”()]/g, " ")); }
+function pyLike(t) { return isPinyin(String(t || "").replace(/[.,!?;:…'"“”()\/+~—-]/g, " ")); }
+function pyPlain(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/u\u0308/g, "v").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, ""); }
+/* Dấu chỉ có trong tiếng Việt (ơ, ư, ă, â, ô, đ, dấu hỏi, ngã, nặng) thì không phải pinyin. */
+function viMark(t) { return /[đ\u0302\u0303\u0306\u0309\u031b\u0323]/.test(String(t || "").toLowerCase().normalize("NFD")); }
+var PY_ONE = /^(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?(?:iang|iong|uang|ang|eng|ing|ong|ian|iao|uai|uan|van|ai|ei|ao|ou|an|en|in|un|vn|ia|ie|iu|ua|uo|ui|ve|ue|er|a|o|e|i|u|v)r?$/;
+/* Số âm tiết ít nhất ghép được chuỗi chữ cái (0 là không phải pinyin); dấu ' tách âm như xī'ān. */
+function pySyl(tok) {
+  return tok.split(/['’]/).reduce(function (sum, x) {
+    var t = pyPlain(x), at = [0]; if (sum < 0) return sum; if (!t) return sum;
+    for (var i = 0; i < t.length; i++) if (at[i] != null) for (var len = 1; len <= 7 && i + len <= t.length; len++) if (PY_ONE.test(t.substr(i, len)) && (at[i + len] == null || at[i + len] > at[i] + 1)) at[i + len] = at[i] + 1;
+    return at[t.length] ? sum + at[t.length] : -1;
+  }, 0);
+}
+/* Lấy phần pinyin ở đầu chuỗi, đủ số âm tiết của chữ Hán: "jiā nhà" → ["jiā", "nhà"]. */
+function pyTake(hz, text) {
+  var n = (hz.match(/[㐀-鿿豈-﫿]/g) || []).length, er = /儿/.test(hz), re = /[^\s–—:：()（）\[\]]+/g, m, got = 0, from = -1, t = String(text || "");
+  if (!n || /[(（]/.test(hz)) return null;
+  while ((m = re.exec(t))) {
+    if (from < 0) from = m.index;
+    var pl = pyPlain(m[0]);
+    if (viMark(m[0]) || (!pl && /[^.,!?;…'"“”/~-]/.test(m[0]))) return null;
+    var k = pySyl(m[0]);
+    if (k < 0) return null;
+    got += k + (er && /[^e]r$/.test(pl) ? 1 : 0);
+    if (got > n) return null;
+    if (got === n) return [t.slice(from, re.lastIndex).trim(), t.slice(re.lastIndex).replace(/^[\s:：–—)）\],-]+/, "").trim()];
+  }
+  return null;
+}
+/* Bỏ phần pinyin, nghĩa bị lặp lại y như cũ: "jiā" + "jiā – nhà – jiā – nhà" → "nhà". */
+function vnOnce(hz, py, vn) {
+  function strip(t) { for (var k = 0; k < 6; k++) { var x = py ? pyTake(hz, t) : null; if (!x || pyPlain(x[0]) !== pyPlain(py)) break; if (!x[1]) return k || LATIN.test(t) ? "" : t; t = x[1]; } return t; }
+  if (!vn) return "";
+  var seen = {}, segs = vn.split(/\s+[–—]\s+/).map(function (t) { return t.trim(); }).filter(Boolean);
+  if (segs.length === 1) { var one = strip(segs[0]); return one || segs[0]; }
+  var out = segs.map(strip).filter(function (t) { var k = t.toLowerCase().replace(/[\s.!?,;:]+$/, ""); if (!t || seen[k]) return false; seen[k] = 1; return true; });
+  return out.join(" – ");
+}
 function vparse(line) {
-  var l = String(line == null ? "" : line).replace(/^\s*\d+[.)]\s*/, "").trim();
+  var l = String(line == null ? "" : line).replace(/\s*\t\s*|\s+\|\s+/g, " – ").replace(/^\s*\d+[.)]\s*/, "").trim();
   if (!l || !HZ.test(l.charAt(0))) return null;
-  var parts = l.split(/\s*[–—]\s*|\s+-\s+/);
-  if (parts.length >= 3 && !LATIN.test(parts[0])) return { hz: parts[0].trim(), py: parts[1].trim(), vn: parts.slice(2).join(" – ").trim() };
-  if (parts.length === 2 && !LATIN.test(parts[0])) return pyLike(parts[1]) ? { hz: parts[0].trim(), py: parts[1].trim(), vn: "" } : { hz: parts[0].trim(), py: "", vn: parts[1].trim() };
-  var m = /^(.*?)\s*[:：]\s*(.*)$/.exec(l), head = m ? m[1] : l, vn = m ? m[2].trim() : "", i = head.search(LATIN);
+  function mk(hz, py, vn) { return { hz: hz, py: py, vn: vnOnce(hz, py, vn) }; }
+  var parts = l.split(/\s*[–—]\s*|\s+-\s+/), t;
+  while (parts.length > 2 && !LATIN.test(parts[0]) && HZ.test(parts[1].charAt(0))) parts.splice(0, 2, parts[0] + " — " + parts[1]);
+  if (parts.length > 1 && !LATIN.test(parts[0])) {
+    var h0 = parts[0].trim(), rest = parts.slice(1).join(" – ").trim();
+    if (parts.length === 2) { if (pyLike(rest) && !viMark(rest)) return { hz: h0, py: rest, vn: "" }; }
+    else if (pyLike(parts[1]) && !viMark(parts[1])) return mk(h0, parts[1].trim(), parts.slice(2).join(" – ").trim());
+    if ((t = pyTake(h0, rest)) && (parts.length === 2 || t[0] !== parts[1].trim())) return mk(h0, t[0], t[1]);
+    if (parts.length === 2) return { hz: h0, py: "", vn: rest };
+    return mk(h0, parts[1].trim(), parts.slice(2).join(" – ").trim());
+  }
+  var i = l.search(LATIN), hh = (i >= 0 ? l.slice(0, i) : l).replace(/[\s:：(（\[–—-]+$/, "");
+  if (i >= 0 && hh && !/[:：]\s*$/.test(l.slice(0, i)) && (t = pyTake(hh, l.slice(i)))) return mk(hh, t[0], t[1]);
+  var m = /^(.*?)\s*[:：]\s*(.*)$/.exec(l), head = m ? m[1] : l, vn = m ? m[2].trim() : ""; i = head.search(LATIN);
   var hz = (i >= 0 ? head.slice(0, i) : head).trim(), py = i >= 0 ? head.slice(i).trim() : "";
   if (!hz || LATIN.test(hz)) return null;
-  if (py && !vn && !pyLike(py)) { vn = py; py = ""; }
-  return { hz: hz, py: py, vn: vn };
+  if (py && !vn && (!pyLike(py) || viMark(py))) { vn = py; py = ""; }
+  if (!py && vn && (t = pyTake(hz, vn)) && t[1]) { py = t[0]; vn = t[1]; }
+  return mk(hz, py, vn);
 }
 function vfmt(p) { return [p.hz, p.py, p.vn].filter(function (x) { return x; }).reduce(function (a, x, i) { return !i ? x : a + (/[，。？！：；）」…]$/.test(a) ? "– " : " – ") + x; }, ""); }
 function vocabFmt(line) { var p = vparse(line); return p ? vfmt(p) : String(line); }
 function vocabHead(line) { var p = vparse(line); return p ? p.hz + (p.py ? " " + p.py : "") : String(line); }
 function normVocab(t) { return String(t || "").split(/\r?\n/).map(function (l) { return l.trim() ? vocabFmt(l.trim()) : ""; }).join("\n").replace(/^\n+|\n+$/g, ""); }
+/* Dòng lời nhắn hay tiêu đề lẫn trong ô (dán cả tin Zalo): "Cô gửi ba mẹ nội dung…", "Bài 10 – YCT2". Không phải từ vựng, mẫu câu. */
+function isGreet(l) { l = String(l || "").trim(); return !!l && !HZ.test(l.charAt(0)) && /(^|\s)(ba|bố) mẹ(?=[\s,.!]|$)|phụ huynh/i.test(l); }
+function isNote(l) {
+  l = String(l || "").replace(/^[\s•*\-–]*(\d+[.)]\s*)?/, "");
+  return !!l && !HZ.test(l.charAt(0)) && (isGreet(l) || /^(bài|buổi)\s*\d+(?=[\s:.–(-]|$)|^(yct|hsk)\s*\d|^(chủ đề|từ vựng|từ mới|mẫu câu|nội dung|chữ hán)(?=[\s:,.]|$)|^(thứ|ngày)\s+\S+[\s,]*(ngày\s*)?\d{1,2}[\/.-]\d|^\d{1,2}[\/]\d{1,2}/i.test(l));
+}
+function wordLines(t) { return String(t || "").split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x && !isNote(x); }); }
+/* Ô gộp Từ vựng và mẫu câu: hiện chung một ô, vẫn lưu riêng vocab và pattern nên buổi cũ, lời nhắn, hồ sơ giữ nguyên. */
+var LES_MARK = /^\s*[-–—•*#]*\s*(?:\d+[.)]\s*)?mẫu câu[^㐀-鿿]{0,24}$/i;
+function lesJoin(vocab, pattern) { return vocab + (pattern ? (vocab ? "\n\n" : "") + "Mẫu câu:\n" + pattern : ""); }
+function lesShown(c, date) {
+  var s = sessionOf(c.id, date), a = autoContent(c, rvN(c, date));
+  return { vocab: s.vocab ? normVocab(s.vocab) : (a ? a.vocab.map(vocabFmt).join("\n") : ""), pattern: s.pattern ? normPattern(s.pattern) : (a ? normPattern(a.pattern.join("\n")) : "") };
+}
+function lesKey(l) { var p = vparse(l); return p ? p.hz.replace(/\s+/g, "") : String(l).trim(); }
+/* Tách ô gộp. Dòng đã có từ trước giữ nguyên chỗ; dòng mới thì nhìn dạng câu (dấu câu, cấu trúc) và tra từ điển. */
+async function lesSplit(text, prev) {
+  var v = [], p = [], inPat = false, was = { v: {}, p: {} }, lines = String(text || "").split(/\r?\n/), hasMark = lines.some(function (l) { return LES_MARK.test(l); });
+  prev.vocab.split("\n").forEach(function (l) { if (l.trim()) was.v[lesKey(l)] = 1; });
+  prev.pattern.split("\n").forEach(function (l) { if (l.trim()) was.p[lesKey(l)] = 1; });
+  for (var i = 0; i < lines.length; i++) {
+    var l = lines[i], to = inPat ? p : v;
+    if (LES_MARK.test(l)) { inPat = true; continue; }
+    if (!l.trim()) { to.push(""); continue; }
+    var q = vparse(l), hz = q ? q.hz.replace(/\s+/g, "") : "", k = lesKey(l), known = inPat ? was.p[k] : was.v[k];
+    if (known || isNote(l)) { to.push(l); continue; }
+    if (!hasMark && was.p[k]) { p.push(l); continue; }
+    if (!q) { ((/\+|…|\.\.\./.test(l) && HZ.test(l)) || /\s\+\s/.test(l) || /^[A-Za-z]+\s+[㐀-鿿]/.test(l.trim()) ? p : to).push(l); continue; }
+    if (/[。？！?!，,；;…+]|\.\.\./.test(hz)) { p.push(l); continue; }
+    var e = null; try { e = await dictGet(hz); } catch (x) {}
+    var last = p.filter(Boolean).pop();
+    if (inPat) { if (e && hz.length <= 4 && !(last && !vparse(last))) { while (v.length && !v[v.length - 1]) v.pop(); v.push(l); } else p.push(l); continue; }
+    (!e && (hz.length >= 6 || hz.length >= 4 && /^(我|你|您|他|她|它|这|那|今天)/.test(hz)) ? p : v).push(l);
+  }
+  function tidy(a) { return a.join("\n").replace(/\n{3,}/g, "\n\n").replace(/^\s+|\s+$/g, ""); }
+  return { vocab: tidy(v), pattern: tidy(p) };
+}
 /* Mẫu câu: dòng cấu trúc ("A 比 B + tính từ", "…也…") đứng riêng, câu ví dụ nằm dưới. Dòng cũ "cấu trúc: câu" được tách ra. */
 function patStruct(l) { return /…|\.\.\.|\+/.test(l) || LATIN.test(l); }
 function patSplit(text) {
@@ -2882,8 +2969,8 @@ function hsData() {
 }
 function hsAttend(r) { var a = ATTEND[r.dd]; return a ? '<span class="pill" style="background:' + a[1] + ';color:#fff">' + esc(a[0]) + "</span>" : ""; }
 function hsLesson(r) {
-  var c = hsClass(r.classId), v = c ? vocabOf(c, r.date) : String(sessionOf(r.classId, r.date).vocab || "").split(/\r?\n/).filter(Boolean);
-  var p = c ? patternOf(c, r.date) : String(sessionOf(r.classId, r.date).pattern || "");
+  var c = hsClass(r.classId), v = c ? vocabOf(c, r.date) : wordLines(sessionOf(r.classId, r.date).vocab);
+  var p = c ? patternOf(c, r.date) : patClean(sessionOf(r.classId, r.date).pattern);
   var plan = "", key = c && lpKey(c);
   if (key) {
     if (key in LP_CACHE) { var doc = LP_CACHE[key], n = sessionAt(c, r.date); if (doc && n) { var tb = lpField(c, doc, n, "tenbaihoc"), nd = lpField(c, doc, n, "noidungbaihoc"); plan = [tb, nd].filter(Boolean).join("\n"); } }
@@ -3243,10 +3330,11 @@ function levelGrid(attr, labels, cur) {
 var SESS_KEY = "", HINTS = null;
 function fillSession(c, date) {
   var s = c ? sessionOf(c.id, date) : {}, a = c ? autoContent(c, rvN(c, date)) : null, sk = (c ? c.id : "") + "|" + date;
-  if (!HINTS) HINTS = { vocabHint: $("vocabHint").innerHTML, patHint: $("patHint").innerHTML };
+  if (!HINTS) HINTS = { vocabHint: $("vocabHint").innerHTML };
   if (sk !== SESS_KEY) { SESS_KEY = sk; Object.keys(HINTS).forEach(function (id) { $(id).innerHTML = HINTS[id]; }); }
   var auto = !s.vocab && a && a.vocab.length;
-  [["sVocab", s.vocab ? normVocab(s.vocab) : (a ? a.vocab.map(vocabFmt).join("\n") : "")], ["sPattern", s.pattern ? normPattern(s.pattern) : (a ? normPattern(a.pattern.join("\n")) : "")], ["sHwGiven", s.hwGiven || ""], ["sMaxTest", s.maxTest || ""], ["sMaxHw", s.maxHw || ""]].forEach(function (p) {
+  var les = c ? lesShown(c, date) : { vocab: "", pattern: "" };
+  [["sVocab", lesJoin(les.vocab, les.pattern)], ["sHwGiven", s.hwGiven || ""], ["sMaxTest", s.maxTest || ""], ["sMaxHw", s.maxHw || ""]].forEach(function (p) {
     var el = $(p[0]); if (el && document.activeElement !== el) el.value = p[1];
   });
   growAll();
@@ -3337,8 +3425,8 @@ async function saveReview(sid, patch) {
   if (c) renderResults(c, date);
   try { await db.doc("reviews/" + id).set(body); } catch (x) { $("rStatus").textContent = "Chưa lưu được. Kiểm tra mạng rồi thử lại."; }
 }
-async function saveSession(patch) {
-  var cid = $("rClass").value, date = $("rDate").value, id = date + "_" + cid, cur = sessionOf(cid, date);
+async function saveSession(patch, at) {
+  var cid = at ? at.cid : $("rClass").value, date = at ? at.date : $("rDate").value, id = date + "_" + cid, cur = sessionOf(cid, date);
   if (!cid || !date) return;
   var body = Object.assign({ date: date, classId: cid }, cur, patch), sc = state.classes.filter(function (x) { return x.id === cid; })[0], sn = sc ? rvN(sc, date) : 0;
   if (sn) body.n = sn;
@@ -3386,28 +3474,41 @@ $("bigDlg").addEventListener("close", function () {
   }
   growBox(src);
 });
+/* Ô gộp: lưu ngay chữ chị gõ, rồi bổ sung pinyin, nghĩa còn thiếu và lưu lần nữa. Đổi lớp, đổi ngày giữa chừng vẫn lưu đúng buổi. */
+var LES_SEQ = 0;
+async function saveLesson(el) {
+  var at = { cid: $("rClass").value, date: $("rDate").value }, c = state.classes.filter(function (x) { return x.id === at.cid; })[0], raw = el.value, seq = ++LES_SEQ, hint = $("vocabHint");
+  if (!c || !at.date) return;
+  var prev = lesShown(c, at.date);
+  function here() { return seq === LES_SEQ && $("rClass").value === at.cid && $("rDate").value === at.date; }
+  function diff(x, y) { var d = {}; if (x.vocab !== y.vocab) d.vocab = x.vocab; if (x.pattern !== y.pattern) d.pattern = x.pattern; return d; }
+  state.reviewEdited = true;
+  var cut = await lesSplit(raw, prev), first = diff(cut, prev);
+  if (!Object.keys(first).length) { if (here() && document.activeElement !== el) renderReview(); return; }
+  await saveSession(first, at);
+  if (!/[\u3400-\u9fff]/.test(raw)) { renderReview(); return; }
+  if (here()) hint.textContent = "Đang thêm pinyin và nghĩa…";
+  try {
+    var r = await fillVocab(cut.vocab), pr = await fillPattern(cut.pattern, c);
+    if (seq !== LES_SEQ && $("rClass").value === at.cid && $("rDate").value === at.date) return;
+    var full = { vocab: r.text, pattern: pr.text }, more = diff(full, cut);
+    if (here() && document.activeElement === el && el.value !== raw) return;
+    if (Object.keys(more).length) await saveSession(more, at);
+    if (here()) {
+      if (document.activeElement !== el || el.value === raw) { el.value = lesJoin(normVocab(full.vocab), normPattern(full.pattern)); growBox(el); }
+      var n = r.filled + pr.filled, msg = n ? "Đã thêm pinyin, nghĩa cho " + n + " dòng" + (pr.ai ? " (" + pr.ai + " câu do Gemini dịch)" : "") + "." : "";
+      if (r.miss.length) msg += " Chưa tìm thấy nghĩa: " + r.miss.join(", ") + ", chị gõ thêm sau dấu – giúp.";
+      if (pr.miss.length) msg += " Còn " + pr.miss.length + " câu chưa có nghĩa, chị gõ thêm ở cuối câu" + (aiKey() ? " (Gemini chưa dịch được lúc này)." : " (máy này chưa lưu khóa Gemini nên app chưa tự dịch câu mới).");
+      hint.textContent = msg ? msg.trim() + (n ? " Chị xem lại và sửa nếu cần, app không ghi đè chỗ chị sửa." : "") : "Mỗi dòng một từ hoặc một câu, chỉ cần gõ chữ Hán.";
+    }
+  } catch (x) { if (here()) hint.textContent = "Đã lưu chữ chị gõ nhưng chưa tải được từ điển. Kiểm tra mạng rồi sửa lại ô để thử lại."; }
+  renderReview();
+}
 $("sessBox").addEventListener("change", async function (e) {
   var f = e.target.getAttribute("data-sf");
   state.reviewTyping = false;
   if (!f) return;
-  if (f === "vocab" && /[\u3400-\u9fff]/.test(e.target.value)) {
-    var el = e.target, before = el.value;
-    $("vocabHint").textContent = "Đang tra pinyin và nghĩa…";
-    try {
-      var r = await fillVocab(before);
-      if (el.value === before) { el.value = r.text; growBox(el); }
-      $("vocabHint").textContent = r.filled ? "Đã thêm pinyin, nghĩa cho " + r.filled + " từ" + (r.miss.length ? ". Chưa tìm thấy nghĩa: " + r.miss.join(", ") + ", chị điền giúp." : ". Chị xem lại và sửa nếu cần.") : "Chỉ cần gõ chữ Hán, mỗi dòng một từ. App tự thêm pinyin và nghĩa tiếng Việt.";
-    } catch (x) { $("vocabHint").textContent = "Chưa tải được từ điển. Kiểm tra mạng rồi bấm vào ô, bấm ra ngoài để thử lại."; }
-  }
-  if (f === "pattern" && /[\u3400-\u9fff]/.test(e.target.value)) {
-    var pe = e.target, pb = pe.value;
-    $("patHint").textContent = "Đang thêm pinyin và nghĩa cho câu ví dụ…";
-    try {
-      var pr = await fillPattern(pb);
-      if (pe.value === pb) { pe.value = pr.text; growBox(pe); }
-      $("patHint").textContent = pr.miss.length ? "Chưa có nghĩa cho " + pr.miss.length + " câu, chị gõ thêm sau dấu – cuối câu" + (aiKey() ? "." : " (máy có khóa Gemini thì app tự dịch).") : pr.filled ? "Đã thêm pinyin, nghĩa" + (pr.ai ? " (nghĩa câu do Gemini dịch)" : "") + ". Chị xem lại và sửa nếu cần." : "Mỗi câu một dòng: Hán – pinyin – nghĩa. Dòng cấu trúc để riêng.";
-    } catch (x) { $("patHint").textContent = "Chưa tải được từ điển. Kiểm tra mạng rồi bấm vào ô, bấm ra ngoài để thử lại."; }
-  }
+  if (f === "lesson") { saveLesson(e.target); return; }
   var patch = {}; patch[f] = e.target.value.trim();
   state.reviewEdited = true;
   saveSession(patch).then(renderReview);
@@ -4123,7 +4224,7 @@ async function segmentHz(text) {
     if (!HZ.test(chars[i])) { out.push({ w: chars[i], e: null }); i++; continue; }
     var hit = null, len = 1;
     for (var n = Math.min(4, chars.length - i); n >= 1; n--) {
-      var w = chars.slice(i, i + n).join(""); if (!HZ.test(chars[i + n - 1])) continue;
+      var w = chars.slice(i, i + n).join(""); if (!HZ.test(chars[i + n - 1]) || n > 1 && /^[不一]/.test(w) && i && chars[i - 1] === chars[i + 1] || /^(不是|不了|你妈)$/.test(w) && len < chars.length && chars.length > 2 && !(w === "不了" && i === 0) || /^(.)不\1$/.test(w)) continue;
       var e = await dictGet(w); if (e) { hit = e; len = n; break; }
     }
     out.push({ w: chars.slice(i, i + len).join(""), e: hit }); i += len;
@@ -4138,6 +4239,13 @@ var HZ_NUM = "零一二两三四五六七八九十百千万亿";
 function sandhi(chars, syls) {
   for (var i = 0; i < chars.length; i++) {
     var ch = chars[i], nx = syls[i + 1] && HZ.test(chars[i + 1] || "") ? syls[i + 1] : null, t = nx ? toneOf(nx) : 0;
+    /* Lượng từ sau số đếm: 一只 yì zhī, 三个 sān ge; 笑一笑, 去不去 đọc nhẹ chữ giữa. */
+    if (ch === "只" && syls[i] === "zhǐ" && /[一二两三四五六七八九十几这那哪每]/.test(chars[i - 1] || "")) syls[i] = "zhī";
+    if (ch === "得" && syls[i] === "dé" && i && HZ.test(chars[i - 1])) syls[i] = "de";
+    if (nx === "gè" && chars[i + 1] === "个" && /[一二两三四五六七八九十几这那哪每百千]/.test(ch) && chars[i + 2] !== "人") syls[i + 1] = nx = "ge", t = ch === "一" ? 4 : 5;
+    if (ch === "一" && nx === "zhǐ" && chars[i + 1] === "只") { syls[i] = "yì"; continue; }
+    if (ch === "一" && nx && chars[i - 1] === chars[i + 1]) { syls[i] = "yi"; continue; }
+    if (ch === "不" && nx && chars[i - 1] === chars[i + 1]) syls[i] = "bu";
     if (ch === "不" && /^bù$/.test(syls[i]) && t === 4) syls[i] = "bú";
     if (ch === "一" && /^yī$/.test(syls[i]) && nx) {
       var prev = chars[i - 1] || "", next = chars[i + 1];
@@ -4147,10 +4255,12 @@ function sandhi(chars, syls) {
   }
 }
 function joinSyl(ss) { return ss.reduce(function (a, x, k) { return a + (k && /^[aāáǎàeēéěèoōóǒò]/i.test(x) ? "'" : "") + x; }, ""); }
+/* Âm đọc thường dùng cho chữ nhiều âm mà từ điển xếp âm hiếm lên trước (说 shuì, 胖 pán, 便宜 biànyí…). */
+var PY_FIX = {}; "说 shuō|听 tīng|打 dǎ|作 zuò|约 yuē|称 chēng|占 zhàn|倒 dào|强 qiáng|跑 pǎo|石 shí|啦 la|离 lí|足 zú|合 hé|似 sì|底 dǐ|弄 nòng|厂 chǎng|追 zhuī|散 sàn|假 jiǎ|页 yè|广 guǎng|叶 yè|骑 qí|折 zhé|渐 jiàn|吓 xià|汤 tāng|圣 shèng|炮 pào|哦 ò|嘛 ma|载 zài|鸟 niǎo|蒙 méng|混 hùn|浅 qiǎn|创 chuàng|划 huà|泡 pào|涌 yǒng|抹 mǒ|陆 lù|胖 pàng|伯 bó|炸 zhà|禁 jìn|隆 lóng|便宜 pián yi|东西 dōng xi|地方 dì fang|事情 shì qing|故事 gù shi|告诉 gào su|多少 duō shao|豆腐 dòu fu|月饼 yuè bing|太阳 tài yáng|记住 jì zhù|起来 qǐ lái|想起来 xiǎng qǐ lái|看起来 kàn qǐ lái|照顾 zhào gù|别人 bié rén|小姐 xiǎo jiě|小鸟 xiǎo niǎo|重点 zhòng diǎn|教学 jiào xué|明朝 míng cháo|休息 xiū xi|垃圾 lā jī|受不了 shòu bu liǎo|吃不了 chī bu liǎo|刚刚 gāng gāng|知识 zhī shi|灯笼 dēng long|大人 dà rén|下来 xià lái|回来 huí lái|结果 jié guǒ".split("|").forEach(function (x) { var i = x.indexOf(" "); PY_FIX[x.slice(0, i)] = x.slice(i + 1); });
 async function pinyinOf(text) {
   var seg = await segmentHz(text), chars = [], syls = [], wordOf = [];
   seg.forEach(function (x, wi) {
-    var cs = Array.from(x.w), ps = x.e ? x.e[0].split(" ") : [];
+    var cs = Array.from(x.w), ps = x.e ? (PY_FIX[x.w] || x.e[0]).split(" ") : [];
     if (/^(星期|礼拜|周)[一二三四五六日天]$|^[一二三四五六七八九十]+月$/.test(x.w)) ps = ps.map(function (y) { return y.toLowerCase(); });
     if (x.w === "儿" && syls.length && syls[syls.length - 1] != null && HZ.test(chars[chars.length - 1] || "")) { syls[syls.length - 1] += "r"; return; }
     if (x.e && ps.length !== cs.length) { cs = [x.w]; ps = [ps.join("")]; }
@@ -4187,8 +4297,14 @@ async function fillVocabLine(line) {
   var p = vparse(line);
   if (!p || !HZ.test(p.hz)) return { line: line, done: false };
   var hz = p.hz.replace(/\s+/g, ""), py = p.py, mean = p.vn, changed = false;
+  if (py && mean) return { line: vfmt(p), done: false };
+  if (py && !mean) {
+    /* "鱼 – cá": chữ đi kèm là nghĩa chứ không phải pinyin nếu khác mọi âm đọc của từ. */
+    var de = await dictGet(hz), rd = (de ? de[2] : []).concat(await pinyinOf(hz)).map(pyPlain);
+    if (rd.some(Boolean) && rd.indexOf(pyPlain(py)) < 0 && !/[āēīōūǖǎěǐǒǔǚ]/i.test(py)) { mean = py; py = ""; }
+  }
   if (!py) { py = await pinyinOf(hz); changed = !!py; }
-  if (!mean) { var e = await dictGet(hz), n = hzNumber(hz); mean = n != null ? "số " + n : (e ? e[1] : ""); if (mean) changed = true; }
+  if (!mean) { var e = await dictGet(hz), n = hzNumber(hz); mean = n != null ? "số " + n : (e ? e[1].replace(/\s*\(\s*;/g, ";") : ""); if (mean) changed = true; }
   return { line: vfmt({ hz: hz, py: py, vn: mean }), done: changed, miss: !mean ? hz : "" };
 }
 async function fillVocab(text) {
@@ -4207,17 +4323,41 @@ async function geminiVi(list) {
   }
   return null;
 }
-async function fillPattern(text) {
-  var items = patSplit(text), filled = 0, need = [];
+/* Kho câu đã có pinyin và nghĩa: câu chị từng ghi ở các buổi trước, rồi đến giáo án của lớp. */
+function hzKey(t) { return String(t || "").replace(/[^㐀-鿿豈-﫿]/g, ""); }
+async function sentenceBook(c) {
+  var b = {};
+  function add(hz, py, vn) { var k = hzKey(hz); if (k && py && vn && !b[k]) b[k] = { py: String(py).trim(), vn: String(vn).trim() }; }
+  state.sessions.slice().sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); }).forEach(function (s) { patSplit(s.pattern).forEach(function (x) { if (x.t === "ex") add(x.p.hz, x.p.py, x.p.vn); }); });
+  var key = c && lpKey(c);
+  if (key && sb && !(key in LP_CACHE)) { try { await loadPlanDoc(key); } catch (x) {} }
+  Object.keys(LP_CACHE).sort(function (x, y) { return (y === key) - (x === key); }).forEach(function (k) {
+    ((LP_CACHE[k] || {}).rows || []).forEach(function (row) { row.forEach(function (cell) {
+      if (typeof cell !== "string" || !HZ.test(cell)) return;
+      cell.split(/\r?\n/).forEach(function (l) {
+        if (l.indexOf("\t") >= 0) { var r = lpRow(l, false); if (r) add(r.zh, r.py, r.vn); return; }
+        var m = /^\s*([㐀-鿿][^(（A-Za-z]*)[(（]([^)）]+)[)）]\s*[–—-]\s*(.+)$/.exec(l);
+        if (m && pyLike(m[2])) add(m[1], m[2], m[3]);
+      });
+    }); });
+  });
+  return b;
+}
+async function fillPattern(text, c) {
+  var items = patSplit(text), need = [], did = 0, viaAi = 0, book = null;
   for (var i = 0; i < items.length; i++) {
     var x = items[i]; if (x.t !== "ex") continue;
-    var p = x.p, hz = p.hz.trim();
-    if (!p.py) { p.py = capPy(await pinyinOf(hz)); if (p.py) filled++; }
-    if (!p.vn) { var e = await dictGet(hz.replace(/[，,。.？?！!、…\s]/g, "")); if (e && e[1]) { p.vn = e[1]; filled++; } else need.push(p); }
+    var p = x.p, hz = p.hz.trim(), had = p.py && p.vn;
+    if (had) continue;
+    if (!book) book = await sentenceBook(c);
+    var got = book[hzKey(hz)];
+    if (got) { if (!p.py) p.py = got.py; if (!p.vn) p.vn = got.vn; }
+    if (!p.py) p.py = capPy(await pinyinOf(hz));
+    if (!p.vn) { var e = await dictGet(hzKey(hz)); if (e && e[1]) p.vn = e[1]; else need.push(p); }
+    did++;
   }
-  var viaAi = 0;
-  if (need.length) { var vi = await geminiVi(need.map(function (p) { return p.hz; })); if (vi) need.forEach(function (p, k) { if (vi[k]) { p.vn = vi[k]; viaAi++; } }); }
-  return { text: patJoin(items), filled: filled + viaAi, ai: viaAi, miss: need.filter(function (p) { return !p.vn; }).map(function (p) { return p.hz; }) };
+  if (need.length) { var vi = await geminiVi(need.map(function (p) { return p.hz; })); if (vi) need.forEach(function (p, k) { if (vi[k]) { p.vn = vi[k].replace(/\s+[–—]\s+/g, ", "); viaAi++; } }); }
+  return { text: patJoin(items), filled: did, ai: viaAi, miss: need.filter(function (p) { return !p.vn; }).map(function (p) { return p.hz; }) };
 }
 /* Nút ⋯ cạnh tên học viên ở phần điểm danh: bớt khỏi lớp, ngừng học, xóa hẳn. */
 function hvMenu(h, cid, date) {
