@@ -209,6 +209,14 @@ details[open] > summary { margin-bottom: 8px; }
 .days label.check { gap: 4px; font-size: 13px; }
 .course { padding: 10px 0; border-top: 1px solid var(--line); }
 dialog.plandlg { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 40px); padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--solid); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+dialog.cls-dlg { width: min(440px, calc(100vw - 24px)); padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--solid); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+dialog.cls-dlg::backdrop { background: rgba(30, 30, 40, .35); }
+dialog.cls-dlg form { display: grid; gap: 10px; }
+dialog.cls-dlg h2, dialog.cls-dlg p { margin: 0; }
+dialog.cls-dlg .more { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 8px; justify-items: start; }
+.course-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.course-top .title { min-width: 0; overflow-wrap: anywhere; }
+.course-top .btn { flex: none; }
 dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
 .pdhead { position: sticky; top: 0; display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 14px 18px; background: var(--solid); border-bottom: 1px solid var(--line); }
 .pdhead b { font-size: 16px; line-height: 1.35; }
@@ -762,6 +770,7 @@ body.hs-open { overflow: hidden; }
           <div class="actions"><button class="btn" type="submit" id="cSave">Thêm lớp</button><button class="btn quiet" type="button" id="cCancel" hidden>Hủy sửa</button></div>
         </form>
       </details>
+      <h3 id="classAdminH" style="margin:16px 0 0" hidden>Các lớp đang có</h3>
       <div id="classAdmin"></div>
     </div>
     <div class="page"><details><summary>Lớp đã qua trong 7 ngày</summary><div id="pastList"></div></details></div>
@@ -772,8 +781,8 @@ body.hs-open { overflow: hidden; }
     <div class="col">
     <div class="page grow" id="reviewPage">
       <div class="head-row"><h2 class="ic ic-chat" style="margin:0">Nhận xét nhanh</h2><button class="btn quiet sm hv-jump" type="button" id="hvJump">Danh sách học viên ↓</button></div>
-      <div class="two">
-        <label for="rClass">Lớp<select id="rClass"></select></label>
+      <div class="two" style="align-items:start">
+        <div><label for="rClass">Lớp<select id="rClass"></select></label><button class="link" type="button" id="rClsEdit" hidden>Đổi tên, sửa lớp này</button></div>
         <label for="rDate">Ngày học<input id="rDate" type="date"></label>
       </div>
       <div class="head-row" style="margin-top:4px"><p class="status" id="rLesson" style="margin:0"></p><button class="btn quiet sm" type="button" id="rShowPlan" hidden>Xem giáo án buổi này</button></div>
@@ -953,6 +962,12 @@ body.hs-open { overflow: hidden; }
 </div>
 <div id="toasts" aria-live="polite"></div>
 
+<dialog id="clsDlg" class="cls-dlg" aria-labelledby="clsH"><form id="clsNameForm"><h2 id="clsH">Đổi tên, sửa lớp</h2>
+  <label for="clsName">Tên lớp<input id="clsName" required maxlength="80"></label>
+  <div class="actions"><button class="btn" type="submit" id="clsSave">Lưu tên</button><button class="btn quiet" type="button" id="clsClose">Đóng</button></div>
+  <p class="status" id="clsStatus" role="status"></p>
+  <div class="more"><p class="hint" id="clsInfo"></p><button class="btn quiet sm" type="button" id="clsFull">Sửa lịch học, nơi dạy, khung bài…</button></div>
+</form></dialog>
 <dialog id="planDlg" class="plandlg" aria-labelledby="pdTitle"><div class="pdhead"><div><b id="pdTitle">Giáo án</b><small id="pdSub"></small><div class="pdnav"><button class="link" type="button" id="pdPrev">‹ Buổi trước</button><button class="link" type="button" id="pdNext">Buổi sau ›</button><button class="link" type="button" id="pdAll">Các buổi học</button></div></div><button class="btn quiet" type="button" id="pdClose">Đóng</button></div><div class="pdbody" id="pdBody"></div></dialog>
 <dialog id="aiDlg" class="plandlg" aria-labelledby="aiTitle"><div class="pdhead"><div><b id="aiTitle">Chấm ảnh bài tập</b><small id="aiSub"></small></div><button class="btn quiet" type="button" id="aiClose">Đóng</button></div><input id="aiCam" type="file" accept="image/*" capture="environment" hidden><input id="aiFile" type="file" accept="image/*" multiple hidden><div class="pdbody" id="aiBody"></div></dialog>
 <dialog id="bigDlg" class="plandlg big-dlg" aria-labelledby="bgTitle"><div class="pdhead"><div><b id="bgTitle">Soạn nội dung</b><small>Bấm Xong là lưu và thu nhỏ lại</small></div><button class="btn" type="button" id="bgDone">Xong</button></div><div class="pdbody"><textarea id="bgText" aria-labelledby="bgTitle"></textarea></div></dialog>
@@ -1573,6 +1588,7 @@ function render() {
   fill("calList", calHtml, "Chưa có lớp hay việc nào trong 21 ngày tới.");
   var from = addDays(today, -7);
   fill("pastList", groupByDay(items.filter(function (i) { return i.end <= now && i.start >= from; }).reverse(), now), "Không có lớp nào.");
+  $("classAdminH").hidden = !state.classes.length;
   $("classAdmin").innerHTML = state.classes.map(function (c) {
     return '<div class="task" style="grid-template-columns:minmax(0,1fr);margin-top:8px"><div class="body"><div class="title">' + esc(c.name) + '</div><div class="meta"><span>' + classDays(c).map(function (d) { return WD_SHORT[d]; }).join(", ") + " " + esc(c.start) + "–" + esc(c.end) + (c.times ? Object.keys(c.times).map(function (d) { return "; " + WD_SHORT[d] + " " + esc(c.times[d][0]) + "–" + esc(c.times[d][1]); }).join("") : "") + "</span>" + (c.example ? '<span class="chip ex">Ví dụ</span>' : "") + '<button class="link" type="button" data-act="editClass" data-id="' + esc(c.id) + '">Sửa</button>' + (pnTotal(c) ? '<button class="link" type="button" data-act="showSessions" data-id="' + esc(c.id) + '">Các buổi học</button>' : "") + delBtn("classes", c.id) + "</div></div></div>";
   }).join("");
@@ -1609,7 +1625,7 @@ function render() {
       if (c.plan && c.plan[n.session - 1]) info += " · " + planLabel(c.plan, n.session);
       for (var g = n.session; g <= total; g++) { var mm = milestone(g, total, c.plan); if (mm) { info += g === n.session ? " · " + mm : " · Còn " + (g - n.session) + " buổi đến " + mm.toLowerCase(); break; } }
     }
-    return '<div class="course"><div class="title">' + esc(c.name) + '</div>' + bar + '<div class="meta"><span>' + esc(info) + "</span>" + (c.level ? "<span>" + esc(c.level) + "</span>" : "") + (safeUrl(c.planUrl) && !lpKey(c) ? '<a class="link" href="' + esc(c.planUrl) + '" target="_blank" rel="noopener">Giáo án (Google Sheets)</a>' : "") + (c.example ? '<span class="chip ex">Ví dụ</span>' : "") + "</div>" +
+    return '<div class="course"><div class="course-top"><div class="title">' + esc(c.name) + '</div><button class="btn quiet sm" type="button" data-act="openClass" data-id="' + esc(c.id) + '" aria-label="Đổi tên, sửa lớp ' + esc(c.name) + '">Sửa lớp</button></div>' + bar + '<div class="meta"><span>' + esc(info) + "</span>" + (c.level ? "<span>" + esc(c.level) + "</span>" : "") + (safeUrl(c.planUrl) && !lpKey(c) ? '<a class="link" href="' + esc(c.planUrl) + '" target="_blank" rel="noopener">Giáo án (Google Sheets)</a>' : "") + (c.example ? '<span class="chip ex">Ví dụ</span>' : "") + "</div>" +
       (lpKey(c) && n && n.session > 0 ? '<div class="actions" style="margin-top:4px">' + (n.session > 1 ? '<button class="btn quiet sm" type="button" data-act="showPlan" data-id="' + esc(c.id) + '" data-n="' + (n.session - 1) + '">Giáo án buổi vừa học</button>' : "") + '<button class="btn sm" type="button" data-act="showPlan" data-id="' + esc(c.id) + '" data-n="' + n.session + '">Xem giáo án buổi tới</button><button class="btn quiet sm" type="button" data-act="pnOpen" data-id="' + esc(c.id) + '">Nội dung gửi phụ huynh</button></div>' : pnTotal(c) ? '<div class="actions" style="margin-top:4px"><button class="btn quiet sm" type="button" data-act="pnOpen" data-id="' + esc(c.id) + '">Nội dung gửi phụ huynh</button></div>' : "") + "</div>";
   }).join("") : '<p class="empty">Chưa có lớp cố định. Thêm lớp ở mục Lịch.</p>';
   var q = (state.search || "").trim().toLowerCase();
@@ -1770,6 +1786,7 @@ document.addEventListener("click", async function (ev) {
         await db.collection("tasks").add(nextT);
       }
     }
+    if (act === "openClass") { openClassDlg(id); return; }
     if (act === "editClass") { editClass(id); return; }
     if (act === "editStudent") { editStudent(id); return; }
     if (act === "history" || act === "profile") { showProfile(id); return; }
@@ -3311,6 +3328,7 @@ function fillReviewClasses() {
   var list = state.classes.filter(function (c) { return !c.example; }).sort(function (a, b) { var x = studentsOf(a.id).length ? 0 : 1, y = studentsOf(b.id).length ? 0 : 1; return x - y || String(a.name).localeCompare(String(b.name), "vi", { numeric: true }); });
   var html = list.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + (studentsOf(c.id).length ? "" : " (chưa có học viên)") + "</option>"; }).join("");
   if (sel.innerHTML !== html) sel.innerHTML = html;
+  $("rClsEdit").hidden = !list.length;
   if (!$("rDate").value) $("rDate").value = ymd(new Date());
   if (keep) { sel.value = keep; return; }
   var day = toDate($("rDate").value).getDay(), hit = list.filter(function (c) { return classDays(c).indexOf(day) >= 0; })[0];
@@ -3476,6 +3494,7 @@ function copyText(text, el, msg) {
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, pick); else pick();
 }
 $("rClass").addEventListener("change", renderReview);
+$("rClsEdit").addEventListener("click", function () { openClassDlg($("rClass").value); });
 $("rShowPlan").addEventListener("click", function () { showPlan($("rClass").value, Number(this.dataset.n)); });
 $("rDate").addEventListener("change", renderReview);
 $("sessBox").addEventListener("input", function (e) { state.reviewTyping = true; if (e.target.classList.contains("grow")) growBox(e.target); });
@@ -4122,8 +4141,39 @@ function editClass(id) {
   document.querySelectorAll('input[name="cDays"]').forEach(function (x) { x.checked = days.indexOf(Number(x.value)) >= 0; });
   fillCourse(c); $("cMore").open = true; khungPreview();
   $("cSave").textContent = "Lưu thay đổi"; $("cCancel").hidden = false; $("classSummary").textContent = "Sửa lớp";
-  showTab("cal"); $("classBox").open = true; $("classBox").scrollIntoView({ block: "center" });
+  showTab("cal"); $("classBox").open = true; $("cName").scrollIntoView({ block: "center" });
 }
+/* Khung nhỏ "Đổi tên, sửa lớp": lưu tên chỉ ghi đúng ô name, không đụng tới lịch và buổi đang học. */
+var CLS_ID = "";
+function openClassDlg(id) {
+  var c = state.classes.filter(function (x) { return x.id === id; })[0];
+  if (!c) return;
+  CLS_ID = id;
+  $("clsName").value = c.name || ""; $("clsStatus").textContent = ""; $("clsStatus").className = "status";
+  $("clsInfo").textContent = classDays(c).map(function (d) { return WD_SHORT[d]; }).join(", ") + " " + c.start + "–" + c.end + (c.times ? " (" + timesText(c.times) + ")" : "") + (c.level ? " · " + c.level : "");
+  $("clsDlg").showModal();
+}
+$("clsClose").addEventListener("click", function () { $("clsDlg").close(); });
+$("clsNameForm").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  var name = $("clsName").value.trim(), id = CLS_ID, st = $("clsStatus");
+  function fail(t) { st.textContent = t; st.className = "status error"; }
+  if (!name) { fail("Chị nhập tên lớp nhé."); return; }
+  if (!db) { fail("Chưa lưu được. Kiểm tra mạng rồi thử lại."); return; }
+  $("clsSave").disabled = true;
+  try {
+    await db.doc("classes/" + id).update({ name: name });
+    if (state.editClass === id) $("cName").value = name;
+    if (CLS_ID === id) $("clsDlg").close();
+    setSync("Đã đổi tên lớp thành " + name + ".");
+  } catch (x) { fail("Chưa lưu được. Kiểm tra mạng rồi thử lại."); }
+  $("clsSave").disabled = false;
+});
+$("clsFull").addEventListener("click", function () {
+  var typed = $("clsName").value.trim();
+  $("clsDlg").close(); editClass(CLS_ID);
+  if (typed) $("cName").value = typed;
+});
 function fillStudentClasses(ids) {
   ids = ids || [];
   var cls = state.classes.filter(function (c) { return !c.example; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "vi", { numeric: true }); });
