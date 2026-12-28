@@ -391,6 +391,12 @@ body.hs-open { overflow: hidden; }
 .cr-mx th:first-child, .cr-mx td:first-child { position: sticky; left: 0; background: var(--solid); text-align: left; white-space: normal; min-width: 104px; border-right: 1px solid var(--line); }
 .cr-mx .sum { font-weight: 600; }
 .cr-v { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: var(--c); color: #fff; }
+.cr-msg { white-space: pre-line; font-size: 14px; line-height: 1.55; margin: 4px 0; }
+.cr-msgbar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; font-size: 13px; }
+.cr-more > summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+.cr-more[open] { flex: 1 1 100%; }
+.cr-more .hs-ses { border-top: 0; padding: 6px 0 0; }
+.cr-more .hs-top { display: none; }
 .cr-v.none { background: none; color: var(--muted); }
 .cr-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 12px 0; }
 .cr-top { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
@@ -2657,6 +2663,7 @@ function ensureAuto(c, n) {
       if (out.vocab.length) out.review = bai.length ? "Bài " + bai[0] + (bai.length > 1 ? "–" + bai[bai.length - 1] : "") : "các buổi đã học";
     }
     AUTO[k] = out;
+    if (!$("crPage").hidden) renderClsRep();
     if (!state.reviewTyping) renderReview();
     pnRefreshDlg();
   }).catch(function () { AUTO[k] = { vocab: [], pattern: [] }; });
@@ -5188,15 +5195,29 @@ function crViewHtml(seg) {
     '<div class="hs-filter">' + seg("data-crr", CR_RANGES, CR.range) + "</div>" +
     '<div class="hint hs-period">' + esc(V.P.label) + " · " + V.dates.length + " buổi có nhận xét</div>";
   if (!V.dates.length) return html + '<p class="empty">Chưa có nhận xét nào trong khoảng này.</p>';
-  if (full && hv) return html + V.rows.map(function (r) { return hsSessionHtml(r); }).join("");
+  if (full && hv) return html + V.rows.map(function (r) { return crSes(V, V.h, r); }).join("");
   if (full) return html + V.dates.map(function (d, i) {
-    var list = V.hv.map(function (h) { var r = crOn(V, d, h.id); return r ? hsSessionHtml(r, { title: titleName(h.name), noLesson: true }) : ""; }).filter(Boolean);
+    var list = V.hv.map(function (h) { var r = crOn(V, d, h.id); return r ? crSes(V, h, r, titleName(h.name)) : ""; }).filter(Boolean);
     return '<details class="hs-month" data-crday="' + d + '"' + ((d in CR.open ? CR.open[d] : i < 2) ? " open" : "") + "><summary>" + esc(crDayHead(V.c, d)) + '<span class="hint"> · ' + list.length + " học viên</span></summary>" + list.join("") + "</details>";
   }).join("");
   var M = crMatrix(V);
   return html + '<div class="cr-mx-wrap"><table class="cr-mx"><thead><tr>' + M.head.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
     M.body.map(function (b) { return "<tr><td>" + (b.sid ? '<button class="link hs-name" type="button" data-crs="' + esc(b.sid) + '" title="Xem riêng học viên này">' + esc(b.lab) + "</button>" : esc(b.lab)) + "</td>" + (b.sid ? '<td class="sum">' + esc(b.sum || "–") + "</td>" : "") + b.cells.map(function (x) { return "<td>" + crCellHtml(x) + "</td>"; }).join("") + "</tr>"; }).join("") +
     (M.foot ? '<tr><td class="sum">Tổng</td>' + M.foot.map(function (t) { return '<td class="sum">' + esc(t || "–") + "</td>"; }).join("") + "</tr>" : "") + '</tbody></table></div><p class="hint">Dấu – là buổi chưa chấm mục đó, không tính vào tổng.</p>';
+}
+/* Lời nhắn phụ huynh (hoặc học viên) của một buổi, đúng như ở Nhận xét nhanh. */
+function crMsg(V, h, r) {
+  if (!h || !r.dd) return "";
+  if (r.dd === "phep" || r.dd === "khong") ensureAuto(V.c, rvN(V.c, r.date)); /* lời nhắn buổi vắng có từ mới, lấy từ giáo án khi buổi đó chưa nhập */
+  return reviewText(h, V.c, r.date, r);
+}
+/* Một buổi của một em: lời nhắn ở trên, các mục đã chấm gấp lại bên dưới. */
+function crSes(V, h, r, title) {
+  var opt = title ? { title: title, noLesson: true } : {}, msg = crMsg(V, h, r);
+  if (!msg) return hsSessionHtml(r, opt);
+  var p = hwPill(r), off = r.dd === "phep" || r.dd === "khong", body = msg.split("\n").slice(2).join("\n").trim(); /* bỏ hai dòng ngày, lớp và tên vì đã có ở đầu thẻ */
+  return '<div class="hs-ses"><div class="hs-top"><b>' + esc(title || crDayHead(V.c, r.date)) + "</b>" + hsAttend(r) + (off ? "" : '<span class="pill ' + p[0] + '">' + esc(p[1]) + "</span>") + "</div>" +
+    '<div class="cr-msg">' + esc(body) + '</div><div class="cr-msgbar"><button class="link" type="button" data-crmsg="' + esc(r.date + "|" + h.id) + '">Sao chép lời nhắn</button><details class="cr-more"><summary>Các mục đã chấm</summary>' + hsSessionHtml(r, opt) + "</details></div></div>";
 }
 /* Bảng đem đi (Google Sheets, Excel) của đúng phần đang xem. */
 function crOut() {
@@ -5205,10 +5226,10 @@ function crOut() {
   o.file = ("nhan-xet-" + who).replace(/[^\w\-À-ỹ]+/g, "-") + "-" + V.P.key;
   if (CR.item === "full") {
     o.title = "NHẬN XÉT TỪNG BUỔI" + (hv ? " · " + who : "");
-    o.head = ["Ngày", "Học viên", "Chuyên cần", "BTVN", "Điểm BTVN", "Chép từ", "Clip", "Điểm KT", "Sách vở", "Ghi chép", "Kiến thức", "Nhận xét"]; o.w = [12, 22, 14, 14, 10, 16, 15, 10, 15, 16, 34, 48];
+    o.head = ["Ngày", "Học viên", "Chuyên cần", "BTVN", "Điểm BTVN", "Chép từ", "Clip", "Điểm KT", "Sách vở", "Ghi chép", "Kiến thức", "Ghi chú nhanh", "Lời nhắn đã soạn"]; o.w = [12, 22, 14, 14, 10, 16, 15, 10, 15, 16, 34, 48, 70];
     V.dates.forEach(function (d) { V.hv.forEach(function (h) {
       var r = crOn(V, d, h.id); if (!r) return; var x = hsSessionInfo(r);
-      o.rows.push([hsFullDate(d), titleName(h.name), x.dd, x.hw, x.hwScore, x.chep, x.clip, x.score, x.sach, x.ghi, x.kt, x.cmt]);
+      o.rows.push([hsFullDate(d), titleName(h.name), x.dd, x.hw, x.hwScore, x.chep, x.clip, x.score, x.sach, x.ghi, x.kt, x.cmt, crMsg(V, h, r)]);
     }); });
     return o;
   }
@@ -5303,6 +5324,12 @@ $("crBody").addEventListener("click", function (e) {
   if (m || it || one || r || p) $("crStatus").textContent = "";
   if (m) { crFlush(); CR.mode = m.dataset.crm; if (CR.mode === "lop" && CR.item === "items") CR.item = "hw"; renderClsRep(); }
   if (it) { CR.item = it.dataset.cri; renderClsRep(); }
+  var ms = e.target.closest("[data-crmsg]");
+  if (ms) {
+    var q = ms.dataset.crmsg.split("|"), W = crView(), hh = W.hv.filter(function (h) { return h.id === q[1]; })[0], rr = crOn(W, q[0], q[1]);
+    if (hh && rr && navigator.clipboard) navigator.clipboard.writeText(crMsg(W, hh, rr)).then(function () { $("crStatus").textContent = "Đã sao chép lời nhắn " + ddmm(q[0]) + " của " + titleName(hh.name) + "."; }, function () { $("crStatus").textContent = "Trình duyệt chặn sao chép."; });
+    else $("crStatus").textContent = "Trình duyệt chặn sao chép.";
+  }
   if (one) { CR.mode = "hv"; CR.sid = one.dataset.crs; CR.item = "items"; renderClsRep(); $("crPage").scrollTop = 0; }
   if (r || p) { crFlush(); if (r) CR.range = r.dataset.crr; else CR.place = p.dataset.crp; renderClsRep(); }
   if (a) { var t = a.closest(".cr-col").querySelector("textarea"); t.value = t.dataset.auto; crEdit(t); }
