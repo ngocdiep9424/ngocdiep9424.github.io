@@ -363,10 +363,22 @@ body.hs-open { overflow: hidden; }
 .link.hs-name { font: inherit; font-weight: inherit; color: inherit; text-decoration: none; padding: 0; text-align: left; }
 .link.hs-name:hover { text-decoration: underline; }
 .hs-print-text { display: none; }
+.hs-goal { display: block; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.hs-goal textarea { margin-top: 4px; min-height: 56px; }
+.hs-tips { display: grid; gap: 8px; }
+.hs-tip { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; padding: 10px 12px; display: grid; gap: 4px; }
+@media (min-width: 860px) { .hs-tips { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hs-tip { align-content: start; } .hs-tip .hs-ln { grid-template-columns: 62px minmax(0, 1fr); } }
+.hs-more { margin-top: 8px; }
+.hs-more > summary { cursor: pointer; font-size: 13px; color: var(--muted); padding: 6px 0; }
+.chip.hs-good { background: rgba(79, 157, 116, .16); white-space: normal; }
+.hs-trend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13.5px; }
+.hs-trend em { font-style: normal; color: var(--muted); }
+.hs-trend em.up { color: #3f8a62; } .hs-trend em.down { color: var(--danger); }
+.hs-miss .check { align-items: flex-start; }
 /* Báo cáo tổng quát từng lớp: trang riêng mở từ Tiện ích. */
 #crPage { position: fixed; inset: 0; z-index: 900; background: var(--solid); color: var(--ink); overflow: auto; }
 #crPage[hidden] { display: none; }
-#crPage .hs-filter .seg { flex: none; max-width: 100%; margin: 0; padding: 0; width: auto; justify-content: flex-start; }
+#crPage .hs-filter .seg, #hsPage .hs-filter .seg { flex: none; max-width: 100%; margin: 0; padding: 0; width: auto; justify-content: flex-start; }
 #crPage .hs-grid { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
 #crPage .hs-card b { font-size: 18px; }
 #crPage .hs-filter select { max-width: 100%; }
@@ -397,7 +409,7 @@ body.hs-open { overflow: hidden; }
   body.print-hs .hs-bar, body.print-hs .hs-filter, body.print-hs .hs-noprint, body.print-hs #hsText { display: none !important; }
   body.print-hs .hs-print-text { display: block; white-space: pre-line; font-size: 13px; }
   body.print-hs .hs-body { padding: 0; max-width: none; }
-  body.print-hs .hs-ses, body.print-hs .hs-card { break-inside: avoid; }
+  body.print-hs .hs-ses, body.print-hs .hs-card, body.print-hs .hs-tip { break-inside: avoid; }
   body.print-hs .hs-month { border: 0; padding: 0; }
 }
 
@@ -3085,8 +3097,165 @@ function hsSessionHtml(r, opt) {
   var les = !opt.noLesson && (x.vocabFull || x.pattern || x.hwGiven || x.plan) ? '<details class="hs-lesson"><summary>Bài học hôm đó</summary>' + line("Từ vựng", x.vocabFull) + line("Mẫu câu", x.pattern) + line("BTVN giao", x.hwGiven) + (x.plan ? '<div class="hs-ln"><b>Giáo án</b><span class="hs-plan">' + esc(x.plan) + "</span></div>" : "") + "</details>" : "";
   return '<div class="hs-ses' + (x.off ? " off" : "") + '">' + top + body + les + "</div>";
 }
+/* ===== Gợi ý cải thiện trong hồ sơ học viên (28/12/2026) =====
+   Viết theo luật từ chính các bản nhận xét, không gửi dữ liệu đi đâu. Chỉ nhắc điều còn gặp trong 4 buổi đi học gần nhất,
+   nên lỗi cũ đã sửa được thì tự hết. {Con}/{con} đổi thành Em/em với học viên nhận lời nhắn trực tiếp. */
+var HS_RECENT = 4, HS_GOAL = {}, HS_GOAL_T = null, HS_Q = Promise.resolve();
+/* Lưu lần lượt, để hai ô sửa sát nhau trên cùng một học viên không ghi đè lên nhau. */
+function hsSave(sid, patch) { return (HS_Q = HS_Q.catch(function () {}).then(function () { return db.doc("students/" + sid).update(patch); })); }
+function hsHere(r) { return r.dd === "co" || r.dd === "muon"; }
+function hsHas(a, k) { return Array.isArray(a) && a.indexOf(k) >= 0; }
+function hsCan(o, k) { return !!o && typeof o === "object" && o[k] === "can"; }
+function hsWho(h) { var hv = audienceOf(h) === "hv"; return function (t) { return t.replace(/\{Con\}/g, hv ? "Em" : "Con").replace(/\{con\}/g, hv ? "em" : "con"); }; }
+function hsBuKey(r) { return r.date + "_" + r.classId; }
+/* Các buổi vắng, mới nhất trước, kèm đã học bù hay chưa. */
+function hsMissed(h, o) {
+  return o.rows.filter(function (r) { return !hsHere(r); }).map(function (r) {
+    var c = hsClass(r.classId), n = c ? sessionAt(c, r.date) : 0, L = hsLesson(r);
+    return { r: r, key: hsBuKey(r), done: hsHas(h.bu, hsBuKey(r)), lesson: c && n > 0 ? planNice(c.plan, n) : "", n: n, vocab: L.vocab, pattern: L.pattern };
+  }).reverse();
+}
+/* Từ còn phải ôn, từ bị nhắc nhiều lần đứng trước. */
+function hsWeakWords(o) {
+  var cnt = {};
+  o.rows.forEach(function (r) { (Array.isArray(r.on) ? r.on : []).forEach(function (w) { var k = wkey(w); cnt[k] = (cnt[k] || 0) + 1; }); });
+  return o.pending.map(function (w, i) { return { w: wkey(w), n: cnt[wkey(w)] || 0, i: i }; }).sort(function (a, b) { return b.n - a.n || b.i - a.i; }).map(function (x) { return x.w; });
+}
+function hsScorePct(r, f, max) { var a = numOf(r[f]), b = numOf(sessionOf(r.classId, r.date)[max]); return a != null && b ? a / b : null; }
+/* Mỗi gợi ý: { k, title, why, cls (cô làm trên lớp), home (luyện ở nhà) }, việc cần nhất đứng đầu. */
+function hsTips(h, o) {
+  var T = hsWho(h), here = o.rows.filter(hsHere), last = here.slice(-HS_RECENT), few = here.length <= 2, out = [];
+  var words = hsWeakWords(o), some = words.slice(0, 5).join(", ");
+  function push(k, w, title, why, cls, home) { out.push({ k: k, w: w, title: title, why: why, cls: T(cls), home: T(home) }); }
+  /* bad: buổi có vấn đề; graded: buổi có chấm mục này (để ghi "3/8 buổi"). */
+  function see(k, base, title, bad, graded, cls, home, more) {
+    var all = here.filter(bad), rec = last.filter(bad).length, n = here.filter(function (r) { return graded(r) || bad(r); }).length;
+    if (!rec || !(few || rec >= 2 || all.length >= 3)) return;
+    push(k, base + rec * 2 + all.length / n, title, "Còn gặp ở " + all.length + "/" + n + " buổi, gần nhất " + ddmm(all[all.length - 1].date) + (more ? ". " + more : ""), cls, home);
+  }
+  function skill(r, k) { return !!(r.kt && LEVELS[r.kt[k]]); }
+  function q(r, k) { return !!(r.hwq && LEVELS[r.hwq[k]]); }
+  function errOf(keys) { return function (r) { return keys.some(function (k) { return hsHas(r.hwErr, k); }); }; }
+  function errText(keys) {
+    var m = keys.map(function (k) { return [k, here.filter(function (r) { return hsHas(r.hwErr, k); }).length]; }).filter(function (x) { return x[1]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 2);
+    return m.length ? "Hay gặp: " + m.map(function (x) { return lowerFirst(HWERR[x[0]]) + " (" + x[1] + " lần)"; }).join(", ") : "";
+  }
+  var eh = Object.keys(HWERR_GROUPS[0][1]), eg = ["trattu", "luongtu", "nghia"];
+  see("baitap", 2, "Làm đủ bài tập về nhà", function (r) { return r.hw === "chua" || r.hw === "khonglam" || r.hw === "khongmang"; }, function (r) { return !!r.hw; },
+    "Làm mẫu câu đầu tiên trước khi ra về, hỏi riêng xem {con} vướng ở phần nào.", "{Con} chia bài thành hai lần ngắn, mỗi lần khoảng 10 phút, làm xong cất vở vào cặp ngay.", errText(["botrong"]));
+  see("viet", 1.5, "Viết chữ Hán", function (r) { return hsCan(r.kt, "viet") || hsCan(r.hwq, "chuhan") || errOf(eh)(r); }, function (r) { return skill(r, "viet") || q(r, "chuhan"); },
+    "Viết mẫu từng nét trên bảng, cho {con} viết lại ngay và sửa tại chỗ 2–3 chữ.", "Mỗi ngày {con} viết 3 chữ, mỗi chữ 5 lần, đúng thứ tự nét" + (some ? ". Ưu tiên: " + some : "") + ".", errText(eh));
+  see("phatam", 1.5, "Phát âm, phiên âm", function (r) { return hsCan(r.kt, "phatam") || hsCan(r.kt, "pinyin") || hsCan(r.hwq, "pinyin") || hsCan(r.hwq, "thanh"); }, function (r) { return skill(r, "phatam") || skill(r, "pinyin") || q(r, "pinyin") || q(r, "thanh"); },
+    "Đọc mẫu chậm, cho {con} dùng tay vẽ thanh điệu rồi đọc lại từng từ.", "Mỗi ngày {con} nghe audio bài học 5 phút rồi đọc theo, thu âm một lần để tự nghe lại.");
+  see("nguphap", 1.4, "Mẫu câu, ngữ pháp", function (r) { return hsCan(r.kt, "nguphap") || hsCan(r.hwq, "nghia") || errOf(eg)(r); }, function (r) { return skill(r, "nguphap") || q(r, "nghia"); },
+    "Cho {con} xếp thẻ từ thành câu, rồi đổi một từ trong câu để nói câu mới.", "{Con} chép lại 2 mẫu câu của buổi vừa học và tự đặt thêm 1 câu cho mỗi mẫu.", errText(eg));
+  var tuvung = out.length;
+  see("tuvung", 1.4, "Nhớ từ vựng", function (r) { return hsCan(r.kt, "tuvung"); }, function (r) { return skill(r, "tuvung"); },
+    "Đầu giờ hỏi nhanh 5 từ cũ bằng tranh hoặc thẻ từ.", some ? "{Con} ôn mỗi ngày 5 phút các từ: " + some + "." : "{Con} ôn từ của buổi vừa học mỗi ngày 5 phút, che nghĩa rồi tự nhớ lại.", words.length ? "Còn " + words.length + " từ cần ôn" : "");
+  if (out.length === tuvung && words.length >= 5) push("tuvung", 3, "Nhớ từ vựng", "Còn " + words.length + " từ cần ôn chưa được đánh dấu đã nhớ", "Đầu giờ hỏi nhanh 5 từ cũ bằng tranh hoặc thẻ từ, từ nào nhớ thì bấm đã nhớ.", "{Con} ôn mỗi ngày 5 phút các từ: " + some + ".");
+  see("nghe", 1.2, "Nghe hiểu", function (r) { return hsCan(r.kt, "nghe"); }, function (r) { return skill(r, "nghe"); },
+    "Đọc câu ngắn hai lần, cho {con} chọn tranh trước rồi mới trả lời.", "{Con} nghe audio bài khóa mỗi ngày một lần, lần đầu không nhìn sách.");
+  see("noi", 1.2, "Nói, phản xạ", function (r) { return hsCan(r.kt, "noi") || hsHas(r.at, "rutre"); }, function (r) { return skill(r, "noi") || (Array.isArray(r.at) && r.at.length > 0); },
+    "Cho {con} luyện nói theo cặp trước, sau đó mới nói trước lớp. Khen ngay khi {con} dám nói.", "{Con} tự nói 3 câu tiếng Trung về một việc trong ngày, theo mẫu câu vừa học.");
+  see("doc", 1.2, "Đọc", function (r) { return hsCan(r.kt, "doc"); }, function (r) { return skill(r, "doc"); },
+    "Cho {con} đọc nối câu cùng cô, sau đó che phiên âm và đọc lại.", "{Con} đọc to bài khóa mỗi ngày một lần, lần thứ hai che phiên âm.");
+  see("chep", .8, "Chép từ vựng", function (r) { return r.chep === "chua"; }, function (r) { return !!CHEP[r.chep]; },
+    "Để 5 phút cuối giờ cho {con} chép từ, xem vở trước khi ra về.", "{Con} chép từ mới ngay trong ngày học, mỗi từ một dòng.");
+  see("clip", .8, "Clip bài tập", function (r) { return !!CLIP[r.clip] && r.clip !== "dung"; }, function (r) { return !!CLIP[r.clip]; },
+    "Cho {con} quay thử một đoạn ngắn ngay cuối giờ để quen cách làm.", "{Con} quay clip ngắn dưới 1 phút và gửi trước buổi học một ngày.");
+  see("sachvo", .5, "Sách vở, ghi chép bài", function (r) { return (SACH[r.sach] && !SACH[r.sach][2]) || (GHI[r.ghi] && !GHI[r.ghi][2]); }, function (r) { return !!(SACH[r.sach] || GHI[r.ghi]); },
+    "Nhắc {con} mở vở đầu giờ, kiểm tra vở trước khi ra về.", "{Con} soạn sách, vở và bút vào cặp từ tối hôm trước.");
+  see("taptrung", 1, "Tập trung trong giờ", function (r) { return hsHas(r.at, "noichuyen") || hsHas(r.at, "taptrung"); }, function (r) { return Array.isArray(r.at) && r.at.length > 0; },
+    "Xếp {con} ngồi gần cô, giao việc nhỏ và đổi hoạt động sau 7–10 phút.", audienceOf(h) === "hv" ? "{Con} nghỉ ngơi một chút trước giờ học, để điện thoại ở chế độ im lặng." : "{Con} nghỉ ngơi, ăn nhẹ trước giờ học và cất đồ chơi khi vào lớp.");
+  see("muon", .5, "Đi học đúng giờ", function (r) { return r.dd === "muon" || hsHas(r.at, "dimuon"); }, function () { return true; },
+    "Để phần ôn từ vui ở 5 phút đầu giờ, nhắn giờ học trước buổi học.", "{Con} chuẩn bị xong trước giờ học 15 phút.");
+  var miss = hsMissed(h, o), todo = miss.filter(function (x) { return !x.done; });
+  if (todo.length && (todo.length >= 2 || todo[0].r.date >= (last.length ? last[0].date : ""))) push("hocbu", 1.5 + todo.length * 1.2, "Học bù buổi đã nghỉ", "Còn " + todo.length + " buổi chưa học bù: " + todo.slice(0, 4).map(function (x) { return ddmm(x.r.date); }).join(", "),
+    "Hẹn {con} 10–15 phút trước hoặc sau giờ học để dạy lại từ mới của buổi nghỉ.", "{Con} xem lại từ mới và mẫu câu của buổi " + ddmm(todo[0].r.date) + " trước khi đến lớp.");
+  var ts = here.map(function (r) { return hsScorePct(r, "score", "maxTest"); }).filter(function (x) { return x != null; }), tl = avg(ts.slice(-3));
+  if (ts.length >= 2 && tl < .65) push("kiemtra", 4, "Điểm kiểm tra", "Trung bình " + Math.min(3, ts.length) + " bài gần nhất đạt " + Math.round(tl * 100) + "%",
+    "Chữa lại câu sai cùng {con}, cho làm lại 3–5 câu cùng dạng ở buổi sau.", "{Con} làm lại những câu sai trong bài kiểm tra gần nhất.");
+  return out.sort(function (a, b) { return b.w - a.w; });
+}
+function hsStrengths(h, o, tips) {
+  var here = o.rows.filter(hsHere), out = [], bad = {}, ah = avg(o.hwPct), at = avg(o.testPct);
+  tips.forEach(function (t) { bad[t.k] = 1; if (t.k === "phatam") bad.pinyin = 1; });
+  if (o.n >= 4 && here.length === o.n && !o.muon) out.push("Đi học đều " + here.length + "/" + o.n + " buổi");
+  if (o.hwN >= 4 && o.hw.du / o.hwN >= .9 && !bad.baitap) out.push("Làm đủ bài tập " + o.hw.du + "/" + o.hwN + " buổi");
+  if (at != null && at >= .85 && !bad.kiemtra) out.push("Kiểm tra trung bình " + Math.round(at * 100) + "%");
+  if (ah != null && ah >= .85) out.push("Điểm BTVN trung bình " + Math.round(ah * 100) + "%");
+  Object.keys(o.kt).forEach(function (k) { var x = o.kt[k]; if (!bad[k] && x.tot >= 2 && x.tot > x.can + x.kha) out.push(SKILLS[k] + " tốt " + x.tot + " buổi"); });
+  var c = {};
+  here.forEach(function (r) {
+    (Array.isArray(r.at) ? r.at : []).forEach(function (k) { if (ATT[k] && ATT[k][1] && !(k === "chamchu" && bad.taptrung) && !(k === "tutin" && bad.noi)) c[ATT[k][0]] = (c[ATT[k][0]] || 0) + 1; });
+    (Array.isArray(r.extra) ? r.extra : []).forEach(function (k) { if (["docto", "vietdep", "amchuan", "nhotu", "giupban"].indexOf(k) >= 0 && !(k === "amchuan" && bad.phatam) && !(k === "nhotu" && bad.tuvung)) c[EXTRA_LABEL[k]] = (c[EXTRA_LABEL[k]] || 0) + 1; });
+  });
+  Object.keys(c).filter(function (k) { return c[k] >= 2; }).sort(function (a, b) { return c[b] - c[a]; }).forEach(function (k) { out.push(k + " " + c[k] + " buổi"); });
+  return out.slice(0, 6);
+}
+/* So 4 lần chấm gần nhất với các lần trước đó. */
+function hsTrend(o) {
+  var here = o.rows.filter(hsHere);
+  return [["Điểm BTVN", function (r) { return hsScorePct(r, "hwScore", "maxHw"); }], ["Điểm kiểm tra", function (r) { return hsScorePct(r, "score", "maxTest"); }], ["Làm đủ BTVN", function (r) { return HW_TABLE[r.hw] ? (r.hw === "du" ? 1 : 0) : null; }]].map(function (m) {
+    var v = here.map(m[1]).filter(function (x) { return x != null; }), a = v.slice(0, -HS_RECENT), b = v.slice(-HS_RECENT);
+    if (a.length < 2) return null;
+    var p = Math.round(avg(a) * 100), n = Math.round(avg(b) * 100);
+    return { name: m[0], from: p, to: n, d: Math.abs(n - p) < 5 ? 0 : n - p };
+  }).filter(Boolean);
+}
+function hsNextDay(h) {
+  var t = ymd(new Date()), ds = [];
+  if (h.stopDate) return "";
+  (h.classIds || []).map(hsClass).filter(Boolean).forEach(function (c) { var m = sessionDays(c); Object.keys(m).forEach(function (n) { if (m[n] > t) ds.push(m[n]); }); });
+  return ds.sort()[0] || "";
+}
+function hsTaskTitle(h, t) { return titleName(h.name) + ": " + lowerFirst(t.title); }
+function hsHomeText(tips) { return tips.slice(0, 3).map(function (t, i) { return (i + 1) + ". " + t.title + ": " + t.home; }).join("\n"); }
+function hsParentMsg(h, tips) {
+  var hv = audienceOf(h) === "hv", name = titleName(h.name);
+  return (hv ? "Cô gửi " + name + " vài gợi ý luyện tập ở nhà:" : "Cô gửi phụ huynh vài gợi ý luyện tập ở nhà cho " + name + ":") + "\n" + hsHomeText(tips) + "\n" + (hv ? "Cô chúc em học tốt!" : "Cô cảm ơn phụ huynh ạ!");
+}
+function hsTipHtml(h, t, i) {
+  var title = hsTaskTitle(h, t), has = state.tasks.some(function (x) { return !x.done && x.title === title; });
+  return '<div class="hs-tip"><div class="hs-top"><b>' + (i + 1) + ". " + esc(t.title) + '</b></div><div class="hint">' + esc(t.why) + '.</div><div class="hs-ln hs-noprint"><b>Trên lớp</b><span>' + esc(t.cls) + '</span></div><div class="hs-ln"><b>Ở nhà</b><span>' + esc(t.home) + "</span></div>" +
+    '<div class="hs-noprint">' + (has ? '<span class="hint">Đã có trong Công việc</span>' : '<button class="link" type="button" data-hstask="' + t.k + '">+ Thêm vào Công việc</button>') + "</div></div>";
+}
+function hsTipsHtml(h, o) {
+  var tips = hsTips(h, o), good = hsStrengths(h, o, tips), tr = hsTrend(o), here = o.rows.filter(hsHere).length;
+  var html = "<h3>Gợi ý cải thiện</h3>";
+  if (tips.length) {
+    html += '<div class="hs-tips">' + tips.slice(0, 3).map(function (t, i) { return hsTipHtml(h, t, i); }).join("") + "</div>";
+    if (tips.length > 3) html += '<details class="hs-more"><summary>Xem thêm ' + (tips.length - 3) + ' gợi ý</summary><div class="hs-tips">' + tips.slice(3).map(function (t, i) { return hsTipHtml(h, t, i + 3); }).join("") + "</div></details>";
+    html += '<div class="actions hs-noprint" style="margin-top:8px"><button class="btn quiet sm" type="button" id="hsTipCopy">' + (audienceOf(h) === "hv" ? "Sao chép gợi ý gửi học viên" : "Sao chép gợi ý gửi phụ huynh") + "</button></div>";
+  } else html += '<p class="hint">' + (here < 3 ? "Mới có " + here + " buổi đi học, gợi ý sẽ rõ hơn sau vài buổi nhận xét." : "Các buổi gần đây chưa có điểm nào cần nhắc. Giữ nhịp học hiện tại.") + "</p>";
+  if (good.length) html += '<h3>Điểm mạnh</h3><div class="filters">' + good.map(function (x) { return '<span class="chip hs-good">' + esc(x) + "</span>"; }).join("") + "</div>";
+  if (tr.length) html += '<h3>4 buổi gần nhất so với trước</h3><div class="hs-trend">' + tr.map(function (x) { return "<span><b>" + x.name + "</b> " + x.from + "% → " + x.to + '% <em class="' + (x.d > 0 ? "up" : x.d < 0 ? "down" : "") + '">' + (x.d > 0 ? "tăng " + x.d + "%" : x.d < 0 ? "giảm " + -x.d + "%" : "giữ mức") + "</em></span>"; }).join("") + "</div>";
+  return html;
+}
+function hsMissHtml(h, o) {
+  var all = hsMissed(h, o); if (!all.length) return "";
+  function row(x) {
+    return '<div class="hs-ses hs-miss"><label class="check"><input type="checkbox" data-hsbu="' + esc(x.key) + '"' + (x.done ? " checked" : "") + "> <span><b>" + esc(hsDay(x.r.date)) + "</b>" + (x.n > 0 ? " · Buổi " + x.n : "") + (x.lesson ? " · " + esc(x.lesson) : "") + "</span></label>" +
+      (x.vocab.length ? '<div class="hs-ln"><b>Từ vựng</b><span>' + esc(x.vocab.map(vocabFmt).join("; ")) + "</span></div>" : "") + (x.pattern ? '<div class="hs-ln"><b>Mẫu câu</b><span>' + esc(x.pattern.replace(/\s*\n\s*/g, " / ")) + "</span></div>" : "") + "</div>";
+  }
+  var todo = all.filter(function (x) { return !x.done; }), done = all.filter(function (x) { return x.done; });
+  return "<h3>Buổi nghỉ cần học bù (" + todo.length + ")</h3>" + (todo.length ? '<div class="hint hs-noprint">Dạy bù xong thì tích vào ô.</div>' + todo.map(row).join("") : '<p class="hint">Đã học bù hết.</p>') +
+    (done.length ? '<details class="hs-more"><summary>Đã học bù ' + done.length + " buổi</summary>" + done.map(row).join("") + "</details>" : "");
+}
+function hsGoalSave() {
+  clearTimeout(HS_GOAL_T);
+  return Promise.all(Object.keys(HS_GOAL).map(function (sid) {
+    var v = HS_GOAL[sid];
+    return hsSave(sid, { goal: v }).then(function () {
+      state.students.forEach(function (s) { if (s.id === sid) s.goal = v; });
+      if (HS_GOAL[sid] === v) delete HS_GOAL[sid];
+    });
+  })).then(function () { if (!Object.keys(HS_GOAL).length && $("hsStatus").textContent === "Đang lưu…") $("hsStatus").textContent = "Đã lưu."; },
+    function () { $("hsStatus").textContent = "Chưa lưu được. Kiểm tra mạng, chữ vẫn còn trên màn hình này."; });
+}
 function renderProfile() {
   var h = hsStudent(); if (!h) { closeProfile(); return; }
+  var gf = document.activeElement && document.activeElement.id === "hsGoal" ? $("hsGoal").selectionStart : -1;
   var o = hsData(), present = o.co + o.muon, all = reviewsOfStudent(h.id).filter(function (r) { return r.dd; });
   var cur = (h.classIds || []).map(hsClass).filter(Boolean), seen = {};
   all.forEach(function (r) { seen[r.classId] = 1; });
@@ -3094,10 +3263,10 @@ function renderProfile() {
   var src = h.source === "trungtam" ? "center" : h.source === "kyna" ? "kyna" : "own";
   var html = '<header class="hs-head"><h2 id="hsName">' + esc(titleName(h.name)) + "</h2><div class=\"meta\">" + placeChip(src) + (h.code ? "<span>" + esc(h.code) + "</span>" : "") + (h.level ? "<span>" + esc(h.level) + "</span>" : "") +
     (h.stopDate ? '<span class="chip ex">Ngừng học từ ' + esc(hsFullDate(h.stopDate)) + "</span>" : '<span class="chip">Đang học</span>') + "</div>" +
-    (cur.length ? '<div class="hs-cls"><span class="hint">Lớp đang học:</span> ' + cur.map(function (c) { return '<span class="chip">' + esc(c.name) + "</span>"; }).join("") + "</div>" : "") +
+    (cur.length ? '<div class="hs-cls"><span class="hint">Lớp đang học:</span> ' + cur.map(function (c) { var n = sessionAt(c, ymd(new Date())), tt = Number(c.total) || 0; return '<span class="chip">' + esc(c.name) + (n > 0 ? " · buổi " + (tt ? Math.min(n, tt) + "/" + tt : n) : "") + "</span>"; }).join("") + "</div>" : "") +
     (past.length ? '<div class="hs-cls"><span class="hint">Lớp đã học:</span> ' + past.map(function (c) { return '<span class="chip">' + esc(c.name) + "</span>"; }).join("") + "</div>" : "") +
     (all.length ? '<div class="hint">Buổi đầu tiên ' + hsFullDate(all[0].date) + " · gần nhất " + hsFullDate(all[all.length - 1].date) + " · tổng " + all.length + " buổi đã điểm danh</div>" : '<div class="hint">Chưa có buổi nào được điểm danh.</div>') +
-    (h.note ? '<p class="desc">' + esc(h.note) + "</p>" : "") + "</header>";
+    (h.note ? '<p class="desc">' + esc(h.note) + "</p>" : "") + '<label class="hs-goal hs-noprint">Mục tiêu và ghi nhớ của cô (không in, không gửi phụ huynh)<textarea id="hsGoal" rows="2" placeholder="Ví dụ: hết tháng 1 tự viết được tên các thành viên trong nhà; nhút nhát, cần khen nhiều">' + esc(h.id in HS_GOAL ? HS_GOAL[h.id] : h.goal || "") + "</textarea></label></header>";
   var clsOpts = Object.keys(seen).map(hsClass).filter(Boolean);
   html += '<div class="hs-filter"><div class="seg sm wrap">' + [["all", "Cả quá trình"], ["m0", "Tháng này"], ["m1", "Tháng trước"], ["custom", "Tự chọn"]].map(function (x) { return '<button type="button" data-hsr="' + x[0] + '" aria-pressed="' + (HS.range === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" +
     (HS.range === "custom" ? '<label class="num">Từ <input type="date" id="hsFrom" value="' + esc(HS.from) + '"></label><label class="num">đến <input type="date" id="hsTo" value="' + esc(HS.to) + '"></label>' : "") +
@@ -3106,7 +3275,9 @@ function renderProfile() {
   var stat = function (lab, val, cls) { return '<div class="hs-card' + (cls ? " " + cls : "") + '"><b>' + val + "</b><span>" + lab + "</span></div>"; };
   var ah = avg(o.hwPct), at = avg(o.testPct);
   html += '<div class="hs-grid">' + stat("Có mặt", present + "/" + o.n) + stat("Vắng", o.phep + o.khong, o.phep + o.khong ? "warn" : "") + stat("Đi muộn", o.muon, o.muon ? "warn" : "") + stat("Làm đủ BTVN", o.hw.du + "/" + o.hwN) + stat("Điểm BTVN TB", ah != null ? fmtNum(ah * 100) + "%" : "–") + stat("Điểm KT TB", at != null ? fmtNum(at * 100) + "%" : "–") + "</div>";
-  if (!o.n) { html += '<p class="hint" style="margin-top:12px">Không có buổi nào trong khoảng thời gian này.</p>'; $("hsBody").innerHTML = html; return; }
+  function put() { $("hsBody").innerHTML = html; growBox($("hsGoal")); if (gf >= 0) { $("hsGoal").focus(); $("hsGoal").setSelectionRange(gf, gf); } }
+  if (!o.n) { html += '<p class="hint" style="margin-top:12px">Không có buổi nào trong khoảng thời gian này.</p>'; put(); return; }
+  html += '<div id="hsTips">' + hsTipsHtml(h, o) + '</div><div id="hsMiss">' + hsMissHtml(h, o) + "</div>";
   html += '<div class="hs-two"><section><h3>Điểm qua các buổi</h3>' + hsChartSvg(o.rows) + "</section>";
   html += "<section><h3>Chuyên cần</h3><div class=\"hs-dots\">" + o.rows.map(function (r) { var a = ATTEND[r.dd]; return '<i style="background:' + a[1] + '" title="' + esc(hsDay(r.date) + ": " + a[0]) + '"></i>'; }).join("") + '</div><div class="hs-legend">' + Object.keys(ATTEND).map(function (k) { return '<span><i style="background:' + ATTEND[k][1] + '"></i>' + ATTEND[k][0] + " " + o[k] + "</span>"; }).join("") + "</div>";
   if (o.errTop.length) html += "<h3>Lỗi lặp lại</h3><div class=\"filters\">" + o.errTop.slice(0, 10).map(function (k) { return '<span class="chip' + (o.err[k] >= 2 ? " warn" : "") + '">' + esc(HWERR[k]) + " ×" + o.err[k] + "</span>"; }).join("") + "</div>";
@@ -3122,18 +3293,18 @@ function renderProfile() {
     return '<details class="hs-month"' + (i < 2 ? " open" : "") + "><summary>" + sum + "</summary>" + rs.map(function (r) { return hsSessionHtml(r); }).join("") + "</details>";
   }).join("");
   html += '<h3>Nhận xét tổng kết</h3><textarea id="hsText" aria-label="Nhận xét tổng kết" style="min-height:220px">' + esc(historyText(h, o)) + '</textarea><div class="hs-print-text" id="hsTextPrint"></div><div class="actions hs-noprint" style="margin-top:8px"><button class="btn" type="button" id="hsCopy">Sao chép nhận xét tổng kết</button></div>';
-  $("hsBody").innerHTML = html;
+  put();
 }
 function showProfile(sid) {
   if (!state.students.some(function (x) { return x.id === sid; })) return;
   if (HS.sid !== sid) HS = { sid: sid, range: "all", from: "", to: "", cid: "" };
   $("hsStatus").textContent = "";
   renderProfile();
-  $("hsPage").hidden = false; document.body.classList.add("hs-open");
+  $("hsPage").hidden = false; document.body.classList.add("hs-open"); growBox($("hsGoal"));
   $("hsPage").scrollTop = 0; $("hsBack").focus();
 }
 var showHistory = showProfile;
-function closeProfile() { $("hsPage").hidden = true; document.body.classList.remove("hs-open"); }
+function closeProfile() { if (Object.keys(HS_GOAL).length) hsGoalSave(); $("hsPage").hidden = true; document.body.classList.remove("hs-open"); }
 $("hsBack").addEventListener("click", closeProfile);
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("hsPage").hidden && !document.querySelector("dialog[open]")) closeProfile(); });
 $("hsBody").addEventListener("click", function (e) {
@@ -3148,6 +3319,34 @@ $("hsBody").addEventListener("click", function (e) {
     if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(function () { e.target.textContent = "Đã sao chép"; setTimeout(function () { if ($("hsCopy")) $("hsCopy").textContent = "Sao chép nhận xét tổng kết"; }, 1500); }, function () { t.focus(); t.select(); });
     else { t.focus(); t.select(); }
   }
+});
+$("hsBody").addEventListener("click", async function (e) {
+  var h = hsStudent(), b = e.target.closest("[data-hstask]"); if (!h) return;
+  if (e.target.id === "hsTipCopy") {
+    var msg = hsParentMsg(h, hsTips(h, hsData()));
+    try { await navigator.clipboard.writeText(msg); $("hsStatus").textContent = "Đã sao chép gợi ý."; } catch (x) { $("hsStatus").textContent = "Chưa sao chép được, chị thử lại nhé."; }
+    return;
+  }
+  if (!b || b.disabled) return;
+  var t = hsTips(h, hsData()).filter(function (x) { return x.k === b.dataset.hstask; })[0]; if (!t) return;
+  b.disabled = true;
+  try {
+    await db.collection("tasks").add({ title: hsTaskTitle(h, t), due: hsNextDay(h), time: "", cat: "hv", remind: 0, important: false, note: t.cls + "\nỞ nhà: " + t.home, done: false, createdAt: new Date().toISOString() });
+    b.outerHTML = '<span class="hint">Đã có trong Công việc</span>'; $("hsStatus").textContent = "Đã thêm vào Công việc.";
+  } catch (x) { b.disabled = false; $("hsStatus").textContent = "Chưa lưu được. Kiểm tra mạng rồi thử lại."; }
+});
+$("hsBody").addEventListener("input", function (e) {
+  if (e.target.id !== "hsGoal") return;
+  HS_GOAL[HS.sid] = e.target.value; growBox(e.target); $("hsStatus").textContent = "Đang lưu…";
+  clearTimeout(HS_GOAL_T); HS_GOAL_T = setTimeout(hsGoalSave, 700);
+});
+$("hsBody").addEventListener("change", async function (e) {
+  var k = e.target.dataset.hsbu, h = hsStudent(); if (!k || !h) return;
+  var old = Array.isArray(h.bu) ? h.bu : [], bu = old.filter(function (x) { return x !== k; }); if (e.target.checked) bu.push(k);
+  function draw() { if (HS.sid !== h.id || !$("hsTips")) return; var c = hsStudent(), o = hsData(); $("hsTips").innerHTML = hsTipsHtml(c, o); $("hsMiss").innerHTML = hsMissHtml(c, o); }
+  h.bu = bu; draw(); $("hsStatus").textContent = "Đang lưu…";
+  try { await hsSave(h.id, { bu: bu }); $("hsStatus").textContent = "Đã lưu."; }
+  catch (x) { var c = hsStudent(); if (c) c.bu = old; draw(); $("hsStatus").textContent = "Chưa lưu được. Kiểm tra mạng rồi thử lại."; }
 });
 $("hsBody").addEventListener("change", function (e) {
   if (e.target.id === "hsFrom") { HS.from = e.target.value; renderProfile(); }
@@ -3183,7 +3382,8 @@ function drawProfileImage() {
     var hw = wrapText(g, x.off ? "" : (x.hw || ""), cols[3][1] - 2 * PAD);
     return { x: x, cls: cls, cmt: cmt, sc: sc, hw: hw, dd: ATTEND[r.dd], h: Math.max(1, cls.length, cmt.length, sc.length, hw.length) * LH + 2 * PAD };
   });
-  f(14); var sumLines = wrapText(g, ($("hsText") ? $("hsText").value : historyText(h, o)).replace(/^.*\n/, ""), W - 2 * P - 20);
+  var home = hsHomeText(hsTips(h, o));
+  f(14); var sumLines = wrapText(g, ($("hsText") ? $("hsText").value : historyText(h, o)).replace(/^.*\n/, "") + (home ? "\n\nGợi ý luyện ở nhà\n" + home : ""), W - 2 * P - 20);
   var chartH = (o.hwPct.length || o.testPct.length) ? 230 : 0;
   var top = P + 92, H = top + 84 + (chartH ? chartH + 16 : 0) + 36 + rows.reduce(function (a, r) { return a + r.h; }, 0) + 30 + sumLines.length * 20 + 24 + P;
   var scale = Math.min(2, Math.sqrt(16000000 / (W * H)));
@@ -3265,6 +3465,10 @@ async function buildProfileXlsx() {
   put("Làm đủ BTVN", o.hw.du + "/" + o.hwN); put("Điểm BTVN TB", ah != null ? fmtNum(ah * 100) + "%" : ""); put("Điểm KT TB", at != null ? fmtNum(at * 100) + "%" : "");
   if (o.pending.length) put("Từ còn cần ôn", o.pending.map(vocabFmt).join("; "));
   r++;
+  var tips = hsTips(h, o), good = hsStrengths(h, o, tips);
+  if (good.length) put("Điểm mạnh", good.join("; "));
+  tips.forEach(function (t, i) { put(i ? "" : "Gợi ý cải thiện", (i + 1) + ". " + t.title + " (" + t.why + ")\nTrên lớp: " + t.cls + "\nỞ nhà: " + t.home); ws.getRow(r - 1).height = 82; });
+  if (tips.length || good.length) r++;
   put("Nhận xét tổng kết", ($("hsText") ? $("hsText").value : historyText(h, o)));
   ws.getRow(r - 1).height = Math.max(60, String(ws.getCell(r - 1, 2).value).split("\n").length * 30);
   var head = ["Ngày", "Lớp", "Chuyên cần", "Đánh giá chung", "BTVN", "Chép từ", "Clip", "Điểm BTVN", "Điểm KT", "Chất lượng bài", "Sách vở", "Ghi chép", "Thái độ", "Kiến thức", "Lỗi", "Từ cần ôn", "Đã nhớ", "Ghi chú", "Từ vựng bài học", "Mẫu câu", "BTVN giao", "Giáo án"];
