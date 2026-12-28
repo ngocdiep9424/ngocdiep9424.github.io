@@ -260,6 +260,12 @@ dialog.plandlg::backdrop { background: rgba(30, 30, 40, .35); }
 button.ses { cursor: pointer; }
 .ses small { color: var(--muted); display: block; }
 .ses.ms-on, .ses.ms-kt { background: color-mix(in srgb, var(--ms) 13%, transparent); box-shadow: inset 3px 0 0 var(--ms); }
+.ses .hist-sum { font-size: 12.5px; margin-top: 2px; } .ses .hist-sum.none { font-style: italic; }
+.hist { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 14px; }
+.hist h3, .hist-plan { margin: 0 0 6px; font-size: 15px; } .hist h4 { margin: 10px 0 0; font-size: 13px; color: var(--accent); }
+.hist p { margin: 0 0 6px; font-size: 14px; line-height: 1.5; } .hist .actions { margin-top: 10px; flex-wrap: wrap; }
+.hist .hs-ln span { white-space: pre-line; overflow-wrap: anywhere; }
+.hist-plan { margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--line); scroll-margin-top: 8px; }
 .khung-box { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
 .khung-box p { margin: 0 0 4px; } .khung-box .ses-list { max-height: 320px; overflow: auto; }
 .bar { height: 7px; border-radius: 4px; background: var(--accent-soft); overflow: hidden; margin: 6px 0 4px; }
@@ -776,7 +782,7 @@ body.hs-open { overflow: hidden; }
         <label for="rClass">Lớp<select id="rClass"></select></label>
         <label for="rDate">Ngày học<input id="rDate" type="date"></label>
       </div>
-      <div class="head-row" style="margin-top:4px"><p class="status" id="rLesson" style="margin:0"></p><button class="btn quiet sm" type="button" id="rShowPlan" hidden>Xem giáo án buổi này</button></div>
+      <div class="head-row" style="margin-top:4px"><p class="status" id="rLesson" style="margin:0"></p><button class="btn quiet sm" type="button" id="rShowPlan" hidden>Xem giáo án buổi này</button><button class="btn quiet sm" type="button" id="rHist">Lịch sử buổi học</button></div>
       <div id="pnReview" hidden></div>
       <div class="two" id="rProgress" style="align-items:end;margin-top:8px" hidden>
         <label for="rUpTo">Sau giờ học: đã học xong đến<select id="rUpTo"></select></label>
@@ -1425,7 +1431,8 @@ function itemRow(i, now) {
   if (i.link) extra += '<a class="link" href="' + esc(i.link) + '" target="_blank" rel="noopener">Vào lớp</a>';
   if (i.src === "own" && !i.cancelled && studentsOf(i.ref).length && i.start <= new Date(now.getTime() + 3600000)) extra += '<button class="link" type="button" data-act="attendNow" data-id="' + esc(i.ref) + '" data-day="' + esc(i.day) + '">Điểm danh</button>';
   if (i.planUrl) extra += '<a class="link" href="' + esc(i.planUrl) + '" target="_blank" rel="noopener">Giáo án</a>';
-  if (i.lp && i.session > 0 && !i.cancelled) extra += '<button class="link" type="button" data-act="showPlan" data-id="' + esc(i.ref) + '" data-n="' + i.session + '">Xem giáo án</button>';
+  if (i.src === "own" && !i.cancelled && i.end <= now) extra += '<button class="link" type="button" data-act="showHist" data-id="' + esc(i.ref) + '" data-day="' + esc(i.day) + '">Xem lại buổi học</button>';
+  else if (i.lp && i.session > 0 && !i.cancelled) extra += '<button class="link" type="button" data-act="showPlan" data-id="' + esc(i.ref) + '" data-n="' + i.session + '">Xem giáo án</button>';
   var past = i.end <= now;
   if (!past) extra += '<button class="link" type="button" data-act="' + (i.src === "kyna" ? "cancelLesson" : "cancelClass") + '" data-id="' + esc(i.ref) + '" data-day="' + esc(i.day || "") + '">' + (i.cancelled ? "Khôi phục" : "Đã hủy lớp") + "</button>";
   var seg = i.cancelled ? "" : '<div class="seg sm status" role="group" aria-label="Trạng thái buổi dạy"><button type="button" data-act="classDone" data-src="' + i.src + '" data-id="' + esc(i.ref) + '" data-day="' + esc(i.day || "") + '" data-val="0" aria-pressed="' + !i.done + '">Chưa xong</button><button type="button" data-act="classDone" data-src="' + i.src + '" data-id="' + esc(i.ref) + '" data-day="' + esc(i.day || "") + '" data-val="1" aria-pressed="' + !!i.done + '">Đã xong</button></div>';
@@ -1574,7 +1581,7 @@ function render() {
   var from = addDays(today, -7);
   fill("pastList", groupByDay(items.filter(function (i) { return i.end <= now && i.start >= from; }).reverse(), now), "Không có lớp nào.");
   $("classAdmin").innerHTML = state.classes.map(function (c) {
-    return '<div class="task" style="grid-template-columns:minmax(0,1fr);margin-top:8px"><div class="body"><div class="title">' + esc(c.name) + '</div><div class="meta"><span>' + classDays(c).map(function (d) { return WD_SHORT[d]; }).join(", ") + " " + esc(c.start) + "–" + esc(c.end) + (c.times ? Object.keys(c.times).map(function (d) { return "; " + WD_SHORT[d] + " " + esc(c.times[d][0]) + "–" + esc(c.times[d][1]); }).join("") : "") + "</span>" + (c.example ? '<span class="chip ex">Ví dụ</span>' : "") + '<button class="link" type="button" data-act="editClass" data-id="' + esc(c.id) + '">Sửa</button>' + (pnTotal(c) ? '<button class="link" type="button" data-act="showSessions" data-id="' + esc(c.id) + '">Các buổi học</button>' : "") + delBtn("classes", c.id) + "</div></div></div>";
+    return '<div class="task" style="grid-template-columns:minmax(0,1fr);margin-top:8px"><div class="body"><div class="title">' + esc(c.name) + '</div><div class="meta"><span>' + classDays(c).map(function (d) { return WD_SHORT[d]; }).join(", ") + " " + esc(c.start) + "–" + esc(c.end) + (c.times ? Object.keys(c.times).map(function (d) { return "; " + WD_SHORT[d] + " " + esc(c.times[d][0]) + "–" + esc(c.times[d][1]); }).join("") : "") + "</span>" + (c.example ? '<span class="chip ex">Ví dụ</span>' : "") + '<button class="link" type="button" data-act="editClass" data-id="' + esc(c.id) + '">Sửa</button>' + (pnTotal(c) ? '<button class="link" type="button" data-act="showSessions" data-id="' + esc(c.id) + '">Các buổi học</button>' : "") + '<button class="link" type="button" data-act="showHistory" data-id="' + esc(c.id) + '">Lịch sử buổi học</button>' + delBtn("classes", c.id) + "</div></div></div>";
   }).join("");
 
   /* Ghi nhớ */
@@ -1600,7 +1607,7 @@ function render() {
 
   /* Học viên và tiến độ */
   $("courseList").innerHTML = state.classes.length ? state.classes.map(function (c) {
-    var n = nextOccurrence(c, todayStr), bar = "", info = "Chưa nhập buổi hiện tại.";
+    var n = nextOccurrence(c, todayStr), bar = "", info = "Chưa nhập buổi hiện tại.", hist = '<button class="btn quiet sm" type="button" data-act="showHistory" data-id="' + esc(c.id) + '">Lịch sử buổi học</button>';
     if (n && n.session > 0) {
       var total = Number(c.total) || 0, doneN = Math.max(0, n.session - 1);
       if (total) bar = '<div class="bar"><i style="width:' + Math.min(100, Math.round(doneN / total * 100)) + '%"></i></div>';
@@ -1610,7 +1617,7 @@ function render() {
       for (var g = n.session; g <= total; g++) { var mm = milestone(g, total, c.plan); if (mm) { info += g === n.session ? " · " + mm : " · Còn " + (g - n.session) + " buổi đến " + mm.toLowerCase(); break; } }
     }
     return '<div class="course"><div class="title">' + esc(c.name) + '</div>' + bar + '<div class="meta"><span>' + esc(info) + "</span>" + (c.level ? "<span>" + esc(c.level) + "</span>" : "") + (safeUrl(c.planUrl) && !lpKey(c) ? '<a class="link" href="' + esc(c.planUrl) + '" target="_blank" rel="noopener">Giáo án (Google Sheets)</a>' : "") + (c.example ? '<span class="chip ex">Ví dụ</span>' : "") + "</div>" +
-      (lpKey(c) && n && n.session > 0 ? '<div class="actions" style="margin-top:4px">' + (n.session > 1 ? '<button class="btn quiet sm" type="button" data-act="showPlan" data-id="' + esc(c.id) + '" data-n="' + (n.session - 1) + '">Giáo án buổi vừa học</button>' : "") + '<button class="btn sm" type="button" data-act="showPlan" data-id="' + esc(c.id) + '" data-n="' + n.session + '">Xem giáo án buổi tới</button><button class="btn quiet sm" type="button" data-act="pnOpen" data-id="' + esc(c.id) + '">Nội dung gửi phụ huynh</button></div>' : pnTotal(c) ? '<div class="actions" style="margin-top:4px"><button class="btn quiet sm" type="button" data-act="pnOpen" data-id="' + esc(c.id) + '">Nội dung gửi phụ huynh</button></div>' : "") + "</div>";
+      (lpKey(c) && n && n.session > 0 ? '<div class="actions" style="margin-top:4px">' + (n.session > 1 ? '<button class="btn quiet sm" type="button" data-act="showPlan" data-id="' + esc(c.id) + '" data-n="' + (n.session - 1) + '">Xem lại buổi vừa học</button>' : "") + '<button class="btn sm" type="button" data-act="showPlan" data-id="' + esc(c.id) + '" data-n="' + n.session + '">Xem giáo án buổi tới</button><button class="btn quiet sm" type="button" data-act="pnOpen" data-id="' + esc(c.id) + '">Nội dung gửi phụ huynh</button>' + hist + "</div>" : pnTotal(c) ? '<div class="actions" style="margin-top:4px"><button class="btn quiet sm" type="button" data-act="pnOpen" data-id="' + esc(c.id) + '">Nội dung gửi phụ huynh</button>' + hist + "</div>" : '<div class="actions" style="margin-top:4px">' + hist + "</div>") + "</div>";
   }).join("") : '<p class="empty">Chưa có lớp cố định. Thêm lớp ở mục Lịch.</p>';
   var q = (state.search || "").trim().toLowerCase();
   var people = buildStudents(state.lessons, state.students, state.classes, now);
@@ -1731,10 +1738,13 @@ document.addEventListener("click", async function (ev) {
   var act = el.dataset.act, id = el.dataset.id;
   if (act === "openTask") { resetTaskForm(); openTaskForm(); return; }
   if (act === "editTask") { editTask(id); return; }
-  if (act === "showSessions") { showSessions(id); return; }
+  if (act === "showSessions") { showSessions(id, "all"); return; }
+  if (act === "showHistory") { showSessions(id, "past"); return; }
+  if (act === "showHist") { showPlan(id, 0, el.dataset.day); return; }
   if (act === "showPlan") { showPlan(id, Number(el.dataset.n)); return; }
-  if (act === "pnOpen") { var pc = state.classes.filter(function (x) { return x.id === id; })[0], pn = pc && nextOccurrence(pc, ymd(new Date())); if (pn && pn.session > 0) showPlan(id, pn.session); else showSessions(id); return; }
+  if (act === "pnOpen") { var pc = state.classes.filter(function (x) { return x.id === id; })[0], pn = pc && nextOccurrence(pc, ymd(new Date())); if (pn && pn.session > 0) showPlan(id, pn.session); else showSessions(id, "all"); return; }
   if (act === "attendNow") {
+    if ($("planDlg").open) $("pdClose").click();
     showTab("students"); fillReviewClasses(); $("rClass").value = id; $("rDate").value = el.dataset.day; renderReview();
     $("reviewPage").scrollIntoView({ block: "start" });
     return;
@@ -2073,37 +2083,106 @@ function linkText(t) {
     return i % 2 ? '<a href="' + esc(part) + '" target="_blank" rel="noopener">Mở link</a>' : esc(part);
   }).join("");
 }
-async function showPlan(classId, n) {
+/* ===== Lịch sử buổi học của lớp (28/12/2026) =====
+   Buổi đã học = ngày có điểm danh, nhận xét hoặc nội dung buổi học, cộng các buổi đã qua theo lịch lớp. Mới nhất đứng đầu.
+   n = 0: ngày có ghi nhưng không biết là buổi mấy (lớp chưa nhập buổi hiện tại, hoặc buổi trước buổi 1 của khóa này). */
+function histList(c) {
+  var today = ymd(new Date()), total = pnTotal(c), base = !!(c.sessionBase && c.baseDate), map = {}, days;
+  function at(d) { return map[d] = map[d] || { date: d, n: 0, rows: [], s: null }; }
+  state.reviews.forEach(function (r) { if (r.classId === c.id && r.date && r.dd) at(r.date).rows.push(r); });
+  state.sessions.forEach(function (s) { if (s.classId === c.id && s.date && (s.vocab || s.pattern || s.hwGiven)) at(s.date).s = s; });
+  Object.keys(map).forEach(function (d) {
+    var n = base ? sessionAt(c, d) : 0, own = Number(sessionOf(c.id, d).n) || 0;
+    if (!base) n = own || rvN(c, d); else if (n > 0 && own && !occurs(c, toDate(d))) n = own; /* buổi học bù ngoài lịch: theo số lúc chị ghi */
+    map[d].n = Math.max(0, n);
+  });
+  if (base) {
+    if (total) days = sessionDays(Object.assign({}, c, { total: total }));
+    else { days = {}; for (var x = toDate(c.baseDate), i = 0; ymd(x) <= today && i < 800; x = addDays(x, 1), i++) if (occurs(c, x)) days[sessionAt(c, ymd(x))] = ymd(x); }
+    Object.keys(days).forEach(function (n) {
+      var d = days[n];
+      if (d < today || (d === today && toDate(d + "T" + classTime(c, d)[1]) <= new Date())) at(d).n = Number(n);
+    });
+  }
+  return Object.keys(map).filter(function (d) { return d <= today; }).sort().reverse().map(function (d) { return map[d]; });
+}
+function histHas(x) { return !!(x.rows.length || x.s); }
+function histName(r) { var h = state.students.filter(function (x) { return x.id === r.studentId; })[0]; return h ? titleName(h.name) : "Học viên đã xóa"; }
+/* "Có mặt 3/4 · Đi muộn: … · Vắng: …" */
+function histAttend(x) {
+  function who(k) { return x.rows.filter(function (r) { return r.dd === k; }).map(histName).join(", "); }
+  var here = x.rows.filter(function (r) { return r.dd === "co" || r.dd === "muon"; }).length;
+  return ["Có mặt " + here + "/" + x.rows.length].concat([["muon", "Đi muộn"], ["phep", "Vắng có phép"], ["khong", "Vắng không phép"]].map(function (k) { var w = who(k[0]); return w ? k[1] + ": " + w : ""; })).filter(Boolean).join(" · ");
+}
+function histRows(c) {
+  var html = "", mon = "", plan = planOf(c), total = pnTotal(c);
+  histList(c).forEach(function (x) {
+    var d = toDate(x.date), m = x.date.slice(0, 7), ms = x.n ? milestone(x.n, total, plan) : "", day = WD_SHORT[d.getDay()] + " " + ddmm(x.date);
+    if (m !== mon) { mon = m; html += '<div class="day-head">Tháng ' + m.slice(5) + "/" + m.slice(0, 4) + "</div>"; }
+    html += '<button type="button" class="ses ' + msClass(ms) + '" data-act="showHist" data-id="' + esc(c.id) + '" data-day="' + esc(x.date) + '"><span><b>' + (x.n ? "Buổi " + x.n : day) + "</b>" + (x.n ? "<small>" + day + "</small>" : "") + "</span><span>" + esc((x.n && (planNice(plan, x.n) || ms)) || (x.n ? "" : "Chưa rõ buổi số mấy")) +
+      '<small class="hist-sum' + (x.rows.length ? "" : " none") + '">' + esc(x.rows.length ? histAttend(x) : x.s ? "Đã ghi nội dung, chưa điểm danh" : "Chưa điểm danh") + "</small></span></button>";
+  });
+  return html ? '<div class="ses-list">' + html + "</div>" : '<p class="empty">Lớp này chưa có buổi nào đã học.</p>';
+}
+/* Phần "Buổi đã học" đứng trên giáo án: điểm danh, nội dung đã dạy, kết quả từng học viên. */
+function histHtml(c, x) {
+  function line(lab, val) { return val ? '<div class="hs-ln"><b>' + lab + "</b><span>" + esc(val) + "</span></div>" : ""; }
+  var s = x.s || {}, rows = x.rows.slice().sort(function (a, b) { return histName(a).localeCompare(histName(b), "vi"); });
+  var taught = line("Từ vựng", wordLines(s.vocab).map(vocabFmt).join("\n")) + line("Mẫu câu", patClean(s.pattern)) + line("BTVN giao", String(s.hwGiven || "").trim());
+  return '<section class="hist"><h3>Buổi học ' + hsDay(x.date) + "/" + x.date.slice(0, 4) + "</h3>" +
+    "<p>" + esc(rows.length ? histAttend(x) : "Buổi này chưa điểm danh.") + "</p>" +
+    '<div class="actions"><button class="btn sm" type="button" data-histgo="1">Xem giáo án ↓</button><button class="btn quiet sm" type="button" data-act="attendNow" data-id="' + esc(c.id) + '" data-day="' + esc(x.date) + '">' + (rows.length ? "Sửa điểm danh, nhận xét" : "Điểm danh, nhận xét") + "</button></div>" +
+    (taught ? "<h4>Nội dung đã ghi</h4>" + taught : '<p class="hint">Chưa ghi nội dung riêng cho buổi này' + (x.n ? ", chị xem giáo án bên dưới" : "") + ".</p>") +
+    (rows.length ? "<h4>Kết quả từng học viên</h4>" + rows.map(function (r) { return hsSessionHtml(r, { title: histName(r), noLesson: true }); }).join("") : "") +
+    "</section>";
+}
+/* date: mở từ lịch sử, theo đúng ngày. Không có date: mở theo số buổi, buổi nào đã học thì cũng kèm phần đã học. */
+async function showPlan(classId, n, date) {
   var c = state.classes.filter(function (x) { return x.id === classId; })[0];
-  if (!c || !n) return;
-  LP_CUR = { id: classId, n: n };
+  if (!c || (!n && !date)) return;
+  var list = histList(c), at = -1;
+  list.forEach(function (x, i) { if (date ? x.date === date : x.n === n && (at < 0 || (!histHas(list[at]) && histHas(x)))) at = i; });
+  if (date) n = at >= 0 ? list[at].n : Math.max(0, sessionAt(c, date));
+  var P = LP_CUR = { id: classId, n: n, date: at >= 0 ? list[at].date : date || "", past: at >= 0, hist: !!date };
+  var older = at >= 0 && list[at + 1], newer = at > 0 && list[at - 1];
+  P.prev = date ? older && older.date : ""; P.next = date ? newer && newer.date : "";
   var dlg = $("planDlg"), key = lpKey(c);
-  $("pdTitle").textContent = c.name + " · Buổi " + n + (pnTotal(c) ? "/" + pnTotal(c) : "");
-  $("pdSub").textContent = planNice(planOf(c), n) || "";
-  $("pdPrev").hidden = $("pdNext").hidden = false; $("pdAll").hidden = !(planOf(c) || pnTotal(c));
-  $("pdPrev").disabled = n <= 1; $("pdNext").disabled = !!pnTotal(c) && n >= pnTotal(c);
+  $("pdTitle").textContent = c.name + (n ? " · Buổi " + n + (pnTotal(c) ? "/" + pnTotal(c) : "") : " · " + hsDay(P.date));
+  $("pdSub").textContent = (n && planNice(planOf(c), n)) || "";
+  $("pdPrev").hidden = $("pdNext").hidden = false; $("pdAll").hidden = !(date || planOf(c) || pnTotal(c)); $("pdAll").textContent = date ? "Lịch sử buổi học" : "Các buổi học";
+  $("pdPrev").disabled = date ? !P.prev : n <= 1; $("pdNext").disabled = date ? !P.next : !!pnTotal(c) && n >= pnTotal(c);
   $("pdBody").innerHTML = '<p class="hint">Đang tải giáo án…</p>'; $("pdBody").scrollTop = 0;
   if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
   if (!key) { LP_CUR.doc = null; LP_CUR.key = ""; LP_CUR.mode = "view"; renderPlanBody(); return; }
   try {
     var doc = await loadPlanDoc(key);
-    if (!LP_CUR || LP_CUR.id !== classId || LP_CUR.n !== n) return;
+    if (LP_CUR !== P) return;
     LP_CUR.doc = doc; LP_CUR.key = key; LP_CUR.mode = "view";
     renderPlanBody();
   } catch (e) {
-    $("pdBody").innerHTML = '<p class="hint">Không tải được giáo án: ' + esc(e.message || e) + "</p>";
+    if (LP_CUR !== P) return;
+    pdPut('<p class="hint">Không tải được giáo án: ' + esc(e.message || e) + "</p>", c, n);
   }
 }
-function showSessions(classId) {
+var SES_MODE = "all";
+function showSessions(classId, mode) {
   var c = state.classes.filter(function (x) { return x.id === classId; })[0], dlg = $("planDlg"); if (!c) return;
-  LP_CUR = null;
+  LP_CUR = null; SES_MODE = mode || "all";
+  if (SES_MODE === "past") {
+    $("pdTitle").textContent = c.name + " · Lịch sử buổi học"; $("pdSub").textContent = histList(c).length + " buổi đã học. Bấm một buổi để xem lại điểm danh, nhận xét và giáo án.";
+    $("pdPrev").hidden = $("pdNext").hidden = $("pdAll").hidden = true;
+    $("pdBody").innerHTML = histRows(c);
+    if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+    $("pdBody").scrollTop = 0;
+    return;
+  }
   $("pdTitle").textContent = c.name + " · Các buổi học"; $("pdSub").textContent = (c.level ? c.level + " · " : "") + pnTotal(c) + " buổi. Bấm một buổi để xem giáo án và nội dung gửi phụ huynh.";
   $("pdPrev").hidden = $("pdNext").hidden = $("pdAll").hidden = true;
   $("pdBody").innerHTML = sessionList(Object.assign({}, c, { plan: planOf(c), total: pnTotal(c) }), true);
   if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
   $("pdBody").scrollTop = 0;
 }
-$("pdAll").addEventListener("click", function () { if (LP_CUR) showSessions(LP_CUR.id); });
+$("pdAll").addEventListener("click", function () { if (LP_CUR) showSessions(LP_CUR.id, LP_CUR.hist ? "past" : "all"); });
 /* Giáo án trình bày theo mục (khung 25/12/2026). Dòng có dấu tab là hàng của bảng: chữ Hán, phiên âm, nghĩa. */
 var LP_OPEN = {};
 function lpSections(text) {
@@ -2188,9 +2267,10 @@ function tabOut(t) { return t.replace(/\t/g, " | "); }
 function tabIn(t, sheet) { return sheet.indexOf("\t") >= 0 ? t.replace(/[ \t]*\|[ \t]*/g, "\t") : t; }
 function renderPlanBody() {
   var P = LP_CUR; if (!P) return;
-  var c = state.classes.filter(function (x) { return x.id === P.id; })[0], doc = P.doc, n = P.n, row = doc && planRow(doc, n);
+  var c = state.classes.filter(function (x) { return x.id === P.id; })[0], doc = P.doc, n = P.n, row = doc && n ? planRow(doc, n) : null;
   if (!c) return;
   var kh = isKhung(String(P.key || "").replace(/^tp:/, "")), SRC = kh ? "khung chung" : "Google Sheet";
+  if (!n) { pdPut('<p class="hint">' + (c.sessionBase && c.baseDate ? "Buổi này học trước buổi 1 của khóa hiện tại nên không có giáo án trong khóa này." : "Lớp chưa nhập buổi hiện tại nên app chưa biết buổi này ứng với giáo án nào. Chị vào Sửa lớp để nhập.") + "</p>", c, n); return; }
   if (!row && kh) {
     pdPut('<p class="hint">Giáo án chi tiết của khung này chưa có trong app. Chị vào Tiện ích, mục Giáo án theo khung, rồi chọn file Excel giáo án.</p><div class="actions"><button class="btn" type="button" id="pdGoTools">Mở Tiện ích</button></div>', c, n);
     $("pdGoTools").addEventListener("click", function () { $("pdClose").click(); showTab("tools"); $("khungTool").scrollIntoView({ block: "center" }); });
@@ -2236,7 +2316,13 @@ function renderPlanBody() {
   if (safeUrl(c.planUrl)) html += '<p class="hint"><a href="' + esc(c.planUrl) + '" target="_blank" rel="noopener">Mở bản gốc trên Google Sheets</a></p>';
   pdPut(html, c, n);
 }
-function pdPut(html, c, n) { pnPut($("pdBody"), pnHtml("dlg", c, n) + html, c.id + "|" + n); }
+function pdPut(html, c, n) {
+  var P = LP_CUR || {}, x = P.past ? histList(c).filter(function (y) { return y.date === P.date; })[0] : null, pn = n ? pnHtml("dlg", c, n, P.date) : "";
+  if (x) html = histHtml(c, x) + (pn ? '<details class="pn-wrap" data-lpo="pn"' + (LP_OPEN.pn ? " open" : "") + "><summary><strong>Nội dung bài học gửi phụ huynh</strong></summary>" + pn + "</details>" : "") + '<h3 class="hist-plan" id="histPlan">Giáo án</h3>' + html;
+  else html = pn + html;
+  pnPut($("pdBody"), html, c.id + "|" + n);
+}
+$("pdBody").addEventListener("click", function (e) { if (e.target.closest("[data-histgo]")) $("histPlan").scrollIntoView({ block: "start" }); });
 function pnRefreshDlg() { var d = $("pdBody").querySelector('.pnbox[data-pn="dlg"]'); if (d && !pnBusy(d) && LP_CUR && LP_CUR.mode !== "edit" && $("planDlg").open) renderPlanBody(); }
 function lpRefresh() { if (LP_CUR && LP_CUR.doc && LP_CUR.mode !== "edit" && $("planDlg").open) renderPlanBody(); if (!$("hsPage").hidden && typeof renderProfile === "function") renderProfile(); if (!state.reviewTyping && !state.reviewEdited) renderReview(); }
 async function lpSave(fields, base) {
@@ -2282,8 +2368,8 @@ $("pdBody").addEventListener("click", async function (ev) {
   } catch (x) { saveFail(); renderPlanBody(); }
 });
 $("pdClose").addEventListener("click", function () { $("planDlg").close ? $("planDlg").close() : $("planDlg").removeAttribute("open"); });
-$("pdPrev").addEventListener("click", function () { if (LP_CUR) showPlan(LP_CUR.id, LP_CUR.n - 1); });
-$("pdNext").addEventListener("click", function () { if (LP_CUR) showPlan(LP_CUR.id, LP_CUR.n + 1); });
+$("pdPrev").addEventListener("click", function () { var P = LP_CUR; if (P) showPlan(P.id, P.hist ? 0 : P.n - 1, P.hist ? P.prev : ""); });
+$("pdNext").addEventListener("click", function () { var P = LP_CUR; if (P) showPlan(P.id, P.hist ? 0 : P.n + 1, P.hist ? P.next : ""); });
 /* Nội dung bài học gửi phụ huynh (25/12/2026): một khối liền, chị sửa thẳng rồi bấm Chép để dán vào Zalo.
    Lưu ở collection "pnotes", id giống lpedits (mãLớp_sốBuổi, lớp theo khung có thêm tên khung).
    Chưa sửa thì ô hiện bản soạn sẵn (YCT1 Buổi 1, Bài 1, Bài 2) hoặc bản app tự dựng từ giáo án chi tiết. */
@@ -3477,6 +3563,7 @@ function copyText(text, el, msg) {
 }
 $("rClass").addEventListener("change", renderReview);
 $("rShowPlan").addEventListener("click", function () { showPlan($("rClass").value, Number(this.dataset.n)); });
+$("rHist").addEventListener("click", function () { showSessions($("rClass").value, "past"); });
 $("rDate").addEventListener("change", renderReview);
 $("sessBox").addEventListener("input", function (e) { state.reviewTyping = true; if (e.target.classList.contains("grow")) growBox(e.target); });
 function growBox(el) {
