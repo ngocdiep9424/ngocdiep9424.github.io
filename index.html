@@ -1833,6 +1833,8 @@ function xlText(v) {
   if ("result" in v) return xlText(v.result);
   return "";
 }
+// File Excel dễ đọc: "可以 ｜ kěyǐ ｜ có thể" → trở lại dạng tab như Google Sheet
+function xlCols(t) { return t.indexOf("｜") < 0 ? t : t.split("\n").map(function (l) { return l.indexOf("\t") < 0 && l.indexOf("｜") >= 0 ? l.replace(/[ \t]*｜[ \t]*/g, "\t") : l; }).join("\n"); }
 function khungDocs(wb) {
   var out = [], bad = [];
   wb.eachSheet(function (ws) {
@@ -1840,7 +1842,7 @@ function khungDocs(wb) {
     if (!isKhung(key)) return;
     var rows = [], hs = [];
     ws.eachRow({ includeEmpty: false }, function (r) {
-      var a = []; for (var k = 1; k <= Math.max(hs.length, r.cellCount); k++) a.push(cellText(xlText(r.getCell(k).value)));
+      var a = []; for (var k = 1; k <= Math.max(hs.length, r.cellCount); k++) a.push(xlCols(cellText(xlText(r.getCell(k).value))));
       if (!hs.length) { while (a.length && !a[a.length - 1]) a.pop(); hs = a; } else rows.push(a.slice(0, hs.length));
     });
     var low = hs.map(function (h) { return h.toLowerCase(); }), si = low.indexOf("stt");
